@@ -10,7 +10,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu.tsx";
-import {Input} from "@/components/ui/input.tsx";
+import {useUsers} from "@/hooks/users/use-users.ts";
+import {type SearchableOption, SearchableSelect} from "@/components/ui/searchable-select.tsx";
 
 type DestinationsFieldProps = {
     form: ReturnType<typeof useRoutingExpressionForm>
@@ -22,14 +23,15 @@ export function DestinationsField({form}: DestinationsFieldProps) {
             queryKey: ["departments"],
             queryFn: getDepartments,
         })
+    const {data: users = [], isLoading: isUsersLoading, error: usersError} = useUsers()
 
-    if(isDepartmentsLoading) {
+    if(isDepartmentsLoading || isUsersLoading) {
         return(
             <Skeleton className={"h-12"} />
         )
     }
 
-    if(departmentsError) {
+    if(departmentsError || usersError) {
         return(
             <div className="h-full flex flex-col">
                 <h1>Routing Expressions</h1>
@@ -70,9 +72,23 @@ export function DestinationsField({form}: DestinationsFieldProps) {
                                     {departments.map((department) => (
                                         <DropdownMenuItem
                                             key={department.code}
-                                            onSelect={() =>
+                                            onSelect={() => {
                                                 field.handleChange(department.code)
-                                            }
+
+                                                const selectedUser = form.getFieldValue("user")
+                                                if (!selectedUser) return
+
+                                                const isUserAvailable = users.some(
+                                                    (user) =>
+                                                        user.email === selectedUser &&
+                                                        user.isActive &&
+                                                        user.departments.includes(department.code)
+                                                )
+
+                                                if (!isUserAvailable) {
+                                                    form.setFieldValue("user", "")
+                                                }
+                                            }}
                                         >
                                             {department.name}
                                         </DropdownMenuItem>
@@ -82,22 +98,48 @@ export function DestinationsField({form}: DestinationsFieldProps) {
                         )
                     }}
                 </form.Field>
-                <form.Field name="user">
-                    {(field) => (
-                        <div className="space-y-2 min-w-60">
-                            <Input
-                                id={field.name}
-                                type="email"
-                                placeholder="naam@organisatie.nl (optioneel)"
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(e) =>
-                                    field.handleChange(e.target.value)
-                                }
-                            />
-                        </div>
-                    )}
-                </form.Field>
+                <form.Subscribe selector={(state) => state.values.department}>
+                    {(selectedDepartment) => {
+                        const availableUsers = users.filter(
+                            (user) =>
+                                user.isActive &&
+                                user.departments.includes(selectedDepartment)
+                        )
+
+                        const userOptions: SearchableOption[] = [
+                            {
+                                value: "",
+                                label: "Geen gebruiker"
+                            },
+                                ...availableUsers.map((user) => ({
+                                    value: user.email,
+                                    label: user.email,
+                                }))
+                        ]
+
+                        return (
+                                <form.Field name="user">
+                                    {(field) => (
+                                        <SearchableSelect
+                                            options={userOptions}
+                                            value={field.state.value}
+                                            onChange={(value) =>
+                                                field.handleChange(value)
+                                            }
+                                            placeholder="Selecteer gebruiker (optioneel)"
+                                            searchPlaceholder="Zoek gebruiker..."
+                                            disabled={
+                                                !selectedDepartment ||
+                                                isUsersLoading ||
+                                                !!usersError
+                                            }
+                                            className="w-72"
+                                        />
+                                    )}
+                                </form.Field>
+                        )
+                    }}
+                </form.Subscribe>
             </div>
         </>
     )
