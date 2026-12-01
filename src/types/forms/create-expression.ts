@@ -18,5 +18,6 @@ export type RoutingExpressionFormData = {
     order: number
     isActive: boolean
     department: string
+    user: string
     conditions: ConditionsFormValue
 }

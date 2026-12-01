@@ -38,6 +38,7 @@ export function RoutingExpressionsEditPage() {
                 order: expression.routing?.order ?? 0,
                 isActive: expression.isActive,
                 department: expression.routing?.department.code ?? "",
+                user: expression.routing?.user ?? "",
                 conditions,
             }
         } catch (error) {

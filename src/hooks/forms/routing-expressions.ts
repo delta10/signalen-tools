@@ -10,6 +10,7 @@ import type { Expression } from "@/types/domain/routing"
 import { useExpressionActions } from "@/hooks/import-export/use-expressions"
 import { getDepartments } from "@/services/departments"
 import { getCategories } from "@/services/categories"
+import { expressionRepository } from "@/repositories/expression-repository"
 
 import { validateRoutingQuery } from "@/utils/validate-routing-query"
 import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
@@ -24,6 +25,7 @@ const defaultValues: RoutingExpressionFormData = {
     order: 0,
     isActive: true,
     department: "",
+    user: "",
     conditions: {
         combinator: "and",
         rules: [],
@@ -76,6 +78,12 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
             }
 
             try {
+                if (expressionRepository.existsByName(value.name)) {
+                    throw new Error(
+                        "Er bestaat al een Routing Expression met deze naam."
+                    )
+                }
+
                 const code = mapRoutingQueryToCode(query, { categories })
 
                 const savedExpression: Expression = {
@@ -87,6 +95,7 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
                     routing: {
                         department,
                         order: value.order,
+                        user: value.user.trim() || null,
                     },
                 }
 
@@ -103,7 +112,11 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
                 })
             } catch (error) {
                 console.error("Failed to create routing expression:", error)
-                toast.error("De routeringsregel kon niet worden opgeslagen.")
+                toast.error(
+                    error instanceof Error
+                        ? error.message
+                        : "De routeringsregel kon niet worden opgeslagen."
+                )
             }
         },
     })

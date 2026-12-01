@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { SearchableMultiSelect } from "@/components/expressions/create-nested-conditions/searchable-multi-select"
 import {Collapsible, CollapsibleContent, CollapsibleTrigger,} from "@/components/ui/collapsible"
+import { getQuestionsForCategories } from "@/utils/questions"
 
 type EditorContext = {
     categories: Category[]
@@ -44,12 +45,9 @@ function CategoryFields({props, categories, questions,}: {
             (item) => String(item.id) === condition.category
         )
 
-        const availableQuestions = questions.filter(
-            (question) =>
-                category !== undefined &&
-                question.categorySlugs.includes(category.slug) &&
-                ["radio_input", "checkbox_input"].includes(question.fieldType)
-        )
+        const availableQuestions = category
+            ? getQuestionsForCategories(questions, categories, [category.slug])
+            : []
 
         return { category, condition, availableQuestions }}).filter(
             (item) => item.category && item.availableQuestions.length > 0
