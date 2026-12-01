@@ -31,7 +31,9 @@ export type Question = {
     fieldType: string
     required: boolean
     answers: QuestionAnswer[]
-    categorySlugs: string[]
+    categoryIds: number[]
+    nextAnswerValue?: number
+    dependencies?: QuestionDependency[]
 }
 
 export type QuestionAnswer = {
@@ -39,12 +41,13 @@ export type QuestionAnswer = {
     label: string
 }
 
-// Legacy type used by existing demo/simulation code.
-// Remove after migration to domain Expression is complete.
-export type RoutingExpression = {
-    _expression: string
-    _department: string
-    _user: string
-    order: string
-    is_active: string
+export type QuestionDependency = {
+    questionKey: string
+    answerValues: string[]
+}
+
+export type User = {
+    email: string
+    isActive: boolean
+    departments: string[]
 }
