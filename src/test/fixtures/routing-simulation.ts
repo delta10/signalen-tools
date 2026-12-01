@@ -33,6 +33,7 @@ export function createExpression(overrides: Partial<Expression> = {},): Expressi
                 isIntern: true,
             },
             order: 10,
+            user: null,
         },
         ...overrides,
     }
