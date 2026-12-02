@@ -2,7 +2,7 @@ import { useState } from "react"
 import { ValueEditor, type ValueEditorProps } from "react-querybuilder"
 import { IconChevronDown, IconChevronRight, IconX } from "@tabler/icons-react"
 import type { Area, Category, Question } from "@/types/domain/reference-data"
-import type {CategoryCondition, CategoryRuleValue,} from "@/types/forms/create-expression"
+import type {AreaCondition, CategoryCondition, CategoryRuleValue,} from "@/types/forms/create-expression"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -249,41 +249,61 @@ export function RoutingValueEditor(props: ValueEditorProps) {
     }
 
     if (props.field === "area") {
-        const selectedAreas: string[] = Array.isArray(props.value)
-            ? props.value.filter(
-                (value): value is string => typeof value === "string"
-            )
-            : typeof props.value === "string" && props.value !== ""
-                ? [props.value]
-                : []
+        const selectedAreas: AreaCondition[] = Array.isArray(props.value)
+            ? props.value
+            : []
+
+        const areaOptions = areas.map((area) => ({
+            value: JSON.stringify({
+                type: area.type.code,
+                code: area.code,
+            }),
+            label: area.name,
+            searchTerms: `${area.code} ${area.type.name} ${area.type.code}`,
+        }))
+
+        const selectedValues = selectedAreas.map((area) =>
+            JSON.stringify(area)
+        )
 
         return (
             <div className="flex flex-col gap-2">
                 <label className="text-sm font-medium">
                     In welke gebieden geldt deze routering?
                 </label>
+
                 <SearchableMultiSelect
-                    options={areas.map((area) => ({
-                        value: area.code,
-                        label: area.name,
-                        searchTerms: area.code,
-                    }))}
-                    value={selectedAreas}
-                    onChange={props.handleOnChange}
+                    options={areaOptions}
+                    value={selectedValues}
+                    onChange={(values) => {
+                        props.handleOnChange(
+                            values.map((value) =>
+                                JSON.parse(value) as AreaCondition
+                            )
+                        )
+                    }}
                     placeholder="Selecteer gebieden"
                     searchPlaceholder="Zoek gebieden..."
                     disabled={props.disabled}
-                    selectedLabel={"gebieden"}
+                    selectedLabel="gebieden"
                 />
 
                 {selectedAreas.length > 0 && (
                     <div className="flex flex-wrap gap-2">
-                        {selectedAreas.map((code) => {
-                            const area = areas.find((a) => a.code === code)
+                        {selectedAreas.map((condition) => {
+                            const area = areas.find(
+                                (area) =>
+                                    area.code === condition.code &&
+                                    area.type.code === condition.type
+                            )
 
                             return (
-                                <Badge key={code} variant="secondary">
-                                    {area?.name ?? code}
+                                <Badge
+                                    key={JSON.stringify(condition)}
+                                    variant="secondary"
+                                >
+                                    {area?.name ??
+                                        `${condition.type}: ${condition.code}`}
                                 </Badge>
                             )
                         })}

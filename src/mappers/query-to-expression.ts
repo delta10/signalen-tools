@@ -91,12 +91,18 @@ function mapAreaRuleToCode(value: unknown): string {
         throw new Error("No areas selected")
     }
 
-    const conditions = value.map((code) => {
-        if (typeof code !== "string" || !code) {
-            throw new Error("Invalid area code")
+    const conditions = value.map((area) => {
+        if (
+            !area ||
+            typeof area.type !== "string" ||
+            typeof area.code !== "string" ||
+            !area.type.trim() ||
+            !area.code.trim()
+        ) {
+            throw new Error("Invalid area condition")
         }
 
-        return `location in areas."district".${JSON.stringify(code)}`
+        return `location in areas.${JSON.stringify(area.type)}.${JSON.stringify(area.code)}`
     })
 
     return `(${conditions.join(" or ")})`

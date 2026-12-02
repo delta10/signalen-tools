@@ -13,6 +13,11 @@ export type CategoryRuleValue = {
     categories: CategoryCondition[]
 }
 
+export type AreaCondition = {
+    type: string
+    code: string
+}
+
 export type QuestionRuleValue = {
     question: string
     answer: string
