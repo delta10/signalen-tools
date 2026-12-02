@@ -1,6 +1,6 @@
-import categories from "@/data/Category-2026-09-18.json"
-import type {Category} from "@/types/routing-expressions-create.ts";
+import type { Category } from "@/types/domain/reference-data"
+import { categoryRepository } from "@/repositories/reference-data"
 
 export async function getCategories(): Promise<Category[]> {
-    return categories
+    return categoryRepository.getAll()
 }

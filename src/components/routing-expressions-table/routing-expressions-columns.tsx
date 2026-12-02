@@ -5,7 +5,7 @@ import {ExpandableCategoryList} from "@/components/ui/category-list.tsx";
 import {IconCheck, IconX} from "@tabler/icons-react";
 import type {ColumnDef} from "@tanstack/react-table";
 import type {features} from "@/components/routing-expressions-table/table-config.tsx";
-import type {RoutingExpressionTableRow} from "@/types/routing-expressions.ts";
+import type {RoutingExpressionTableRow} from "@/types/view-models/table.ts";
 
 export function getColumns(globalFilter: string): ColumnDef<typeof features, RoutingExpressionTableRow>[] {
     return [

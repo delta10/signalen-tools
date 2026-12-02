@@ -10,7 +10,7 @@ import {
     createSortedRowModel,
     sortFns, createPaginatedRowModel, rowPaginationFeature,
 } from "@tanstack/react-table"
-import type { RoutingExpressionTableRow } from "@/types/routing-expressions"
+import type { RoutingExpressionTableRow } from "@/types/view-models/table"
 
 export const features = tableFeatures({
     columnFilteringFeature,

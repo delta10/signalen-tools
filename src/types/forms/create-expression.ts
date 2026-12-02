@@ -1,18 +1,3 @@
-export type Category = {
-    parent: string,
-    slug: string,
-    name: string,
-    public_name: string,
-    is_public_accessible: string,
-    configuration: string | null,
-    handling: string,
-    handling_message: string,
-    is_active: string,
-    description: string,
-    note: string,
-    icon: string
-}
-
 export type RoutingCondition = {
     id: string
     value: string
@@ -35,6 +20,7 @@ export type RoutingExpressionFormData = {
     conditionOperator: ConditionOperator
     conditionGroups: RoutingConditionGroup[]
     department: string
+    user: string
 }
 
 export const ConditionTypes = {
@@ -45,8 +31,6 @@ export const ConditionTypes = {
 
 export type ConditionType =
     typeof ConditionTypes[keyof typeof ConditionTypes]
-
-export type FormConditionType = ConditionType | ""
 
 export const ConditionOperators = {
     AND: "AND",

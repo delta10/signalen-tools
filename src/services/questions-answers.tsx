@@ -1,7 +1,19 @@
-import questions from "@/data/Question-2026-09-08.json"
-import type {Questions} from "@/types/routing-expressions.ts";
+import type { Question } from "@/types/domain/reference-data"
+import {categoryRepository, questionRepository} from "@/repositories/reference-data"
+import { migrateQuestionCategories } from "@/utils/migrate-question-categories"
 
-{/* Endpoint(s) can eventually be fetched here */}
-export async function getQuestions(): Promise<Questions[]> {
-    return questions
+export async function getQuestions(): Promise<Question[]> {
+    const questions = questionRepository.getAll()
+    const categories = categoryRepository.getAll()
+
+    const result = migrateQuestionCategories(
+        questions,
+        categories
+    )
+
+    if (result.migrated) {
+        questionRepository.saveAll(result.questions)
+    }
+
+    return result.questions
 }

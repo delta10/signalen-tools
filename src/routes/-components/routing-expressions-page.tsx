@@ -1,15 +1,11 @@
 import {Button} from "@/components/ui/button.tsx";
 import {Link} from "@tanstack/react-router";
-import { IconPlus } from '@tabler/icons-react';
+import {IconPlus} from '@tabler/icons-react';
 import { IconFlask } from '@tabler/icons-react';
-import {getRoutingExpressions} from "@/services/routing-expressions.tsx";
 import {Skeleton} from "@/components/ui/skeleton.tsx";
-import {getDepartments} from "@/services/departments.tsx";
-import {getExpressions} from "@/services/expressions.tsx";
 import {getAreas} from "@/services/areas.tsx";
-import {getQuestions} from "@/services/questions-answers.tsx";
 import {useQuery} from "@tanstack/react-query";
-import {mapRoutingExpressionsToTableRows} from "@/utils/routing-expressions-mapper.ts";
+import {mapExpressionsToTableRows} from "@/mappers/routing-expressions-table.ts";
 import {RoutingExpressionsTable} from "@/components/routing-expressions-table/routing-expressions-table.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {useEffect, useMemo, useState} from "react";
@@ -19,6 +15,11 @@ import { features } from "@/components/routing-expressions-table/table-config"
 import { ColumnVisibilityMenu } from "@/components/routing-expressions-table/column-visibility-menu"
 import type { ColumnVisibilityState, SortingState } from "@tanstack/react-table"
 import { SortingMenu } from "@/components/routing-expressions-table/sorting-menu"
+import {ExpressionFileActions} from "@/components/import-export/expression-file-actions.tsx";
+import {getDepartments} from "@/services/departments.tsx";
+import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
+import { getReferenceDataStatus } from "@/utils/reference-data-status";
+import {useQuestions} from "@/hooks/questions/use-questions.ts";
 
 export function RoutingExpressionsPage() {
     const [pagination, setPagination] = useState<PaginationState>({
@@ -39,55 +40,32 @@ export function RoutingExpressionsPage() {
             JSON.stringify(columnVisibility)
         )
     }, [columnVisibility])
+    const { isReady } = getReferenceDataStatus()
 
-    const { data: routingExpressions = [], isLoading: isRoutingExpressionsLoading, error: routingExpressionsError,} = useQuery(
-        {
-            queryKey: ["routing-expressions"],
-            queryFn: getRoutingExpressions,
-        })
+    const {data: expressions = [], isLoading: isExpressionsLoading, error: expressionsError,} = useExpressions()
 
-    const { data: departments = [], isLoading: isDepartmentsLoading, error: departmentsError} = useQuery(
-        {
-            queryKey: ["departments"],
-            queryFn: getDepartments,
-        }
-    )
+    const {data: areas = [], isLoading: isAreasLoading, error: areasError,} = useQuery({
+        queryKey: ["areas"],
+        queryFn: getAreas,
+    })
 
-    const { data: expressions = [], isLoading: isExpressionsLoading, error: expressionsError} = useQuery(
-        {
-            queryKey: ["expressions"],
-            queryFn: getExpressions,
-        }
-    )
+    const {data: departments = [], isLoading: isDepartmentsLoading, error: departmentsError,} = useQuery({
+        queryKey: ["departments"],
+        queryFn: getDepartments,
+    })
 
-    const { data: questions = [], isLoading: isQuestionsLoading, error: questionsError} = useQuery(
-        {
-            queryKey: ["questions"],
-            queryFn: getQuestions,
-        }
-    )
-
-    const { data: areas = [], isLoading: isAreasLoading, error: areasError} = useQuery(
-        {
-            queryKey: ["areas"],
-            queryFn: getAreas,
-        }
-    )
+    const {data: questions = [], isLoading: isQuestionsLoading, error: questionsError,} = useQuestions()
 
     const tableData = useMemo(() =>
-            mapRoutingExpressionsToTableRows(
-                routingExpressions,
+            mapExpressionsToTableRows(
                 expressions,
                 areas,
-                questions,
-                departments
+                questions
             ),
         [
-            routingExpressions,
             expressions,
             areas,
             questions,
-            departments,
         ]
     )
 
@@ -116,8 +94,8 @@ export function RoutingExpressionsPage() {
         autoResetPageIndex: true,
     })
 
-    const isLoading = isRoutingExpressionsLoading || isDepartmentsLoading || isExpressionsLoading || isQuestionsLoading || isAreasLoading
-    const error = routingExpressionsError || departmentsError || expressionsError || questionsError || areasError
+    const isLoading = isExpressionsLoading || isDepartmentsLoading || isQuestionsLoading || isAreasLoading
+    const error = expressionsError || departmentsError || questionsError || areasError
 
     if(isLoading) {
         return(
@@ -141,17 +119,35 @@ export function RoutingExpressionsPage() {
         )
     }
 
-    if (routingExpressions.length === 0) {
+    if (expressions.length === 0) {
         return (
             <div className="h-full flex flex-col">
                 <h1>Routing Expressions</h1>
                 <div className="flex flex-col items-center justify-center gap-4 flex-1">
                     <p>Er zijn nog geen routeerregels aangemaakt.</p>
-                    <Button className="rounded-sm" size="lg" asChild>
-                        <Link to="/routing-expressions/create" className="flex items-center gap-1">
-                            <IconPlus data-icon="inline-start" /> Routing Expression Toevoegen
-                        </Link>
-                    </Button>
+                    <div className={"flex justify-center gap-4"}>
+                        {isReady ? (
+                            <Button className="rounded-sm" size="lg" asChild>
+                                <Link to="/routing-expressions/create">
+                                    <IconPlus data-icon="inline-start" />
+                                    Routing Expression Toevoegen
+                                </Link>
+                            </Button>
+                        ) : (
+                            <div className={"flex flex-col justify-center items-center gap-4"}>
+                            <Button className="rounded-sm" size="lg" disabled>
+                                <IconPlus data-icon="inline-start" />
+                                Routing Expression Toevoegen
+                            </Button>
+                            <p className="text-xs text-muted-foreground">
+                                Importeer eerst de verplichte referentiegegevens via de{" "}
+                                <Link to="/" className="underline">
+                                    homepagina
+                                </Link>.
+                            </p>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         )
@@ -176,11 +172,28 @@ export function RoutingExpressionsPage() {
                         <ColumnVisibilityMenu table={table} onReset={() => setColumnVisibility({})} />
                     </div>
                     <div className={"flex flex-col items-end lg:flex-row lg:justify-end gap-4"}>
-                        <Button className={"rounded-sm lg:order-2"} size={"lg"} asChild>
-                            <Link to={"/routing-expressions/create"} className={"flex items-center gap-1"}>
-                                <IconPlus data-icon={"inline-start"} /> Routing Expression Toevoegen
-                            </Link>
-                        </Button>
+                        <ExpressionFileActions departments={departments} />
+                        {isReady ? (
+                            <Button className="rounded-sm lg:order-2" size="lg" asChild>
+                                <Link to="/routing-expressions/create">
+                                    <IconPlus data-icon="inline-start" />
+                                    Routing Expression Toevoegen
+                                </Link>
+                            </Button>
+                        ) : (
+                            <div className={"flex flex-col justify-center items-center gap-4"}>
+                                <Button className="rounded-sm lg:order-2" size="lg" disabled>
+                                    <IconPlus data-icon="inline-start" />
+                                    Routing Expression Toevoegen
+                                </Button>
+                                <p className="text-xs text-muted-foreground">
+                                    Importeer eerst de verplichte referentiegegevens via de{" "}
+                                    <Link to="/" className="underline">
+                                        homepagina
+                                    </Link>.
+                                </p>
+                            </div>
+                        )}
                         <Button className={"rounded-sm lg:order-1"} variant={"secondary"} size={"lg"} asChild>
                             <Link to={"/routing-expressions/simulate"} className={"flex items-center gap-1"}>
                                 <IconFlask data-icon={"inline-start"} /> Routing simuleren
