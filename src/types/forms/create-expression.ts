@@ -13,6 +13,11 @@ export type CategoryRuleValue = {
     categories: CategoryCondition[]
 }
 
+export type QuestionRuleValue = {
+    question: string
+    answer: string
+}
+
 export type RoutingExpressionFormData = {
     name: string
     order: number

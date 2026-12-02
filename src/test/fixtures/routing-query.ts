@@ -26,6 +26,15 @@ export const areaRuleFixture: RuleType = {
     value: ["WK199101"],
 }
 
+export const questionRuleFixture: RuleType = {
+    field: "question",
+    operator: "=",
+    value: {
+        question: "Vraag_A",
+        answer: "1",
+    },
+}
+
 export function createQuery(rules: RuleGroupType["rules"], combinator: "and" | "or" = "and",): RuleGroupType {
     return { combinator, rules }
 }

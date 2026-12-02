@@ -6,23 +6,31 @@ import {expressionRepository} from "@/repositories/expression-repository.ts";
 type GeneralFieldsProps = {
     form: ReturnType<typeof useRoutingExpressionForm>
 }
+
+function validateName(value: string): string | undefined {
+    if (!value.trim()) {
+        return "Vul een naam in."
+    }
+
+    if (expressionRepository.existsByName(value.trim())) {
+        return "Er bestaat al een Routing Expression met deze naam."
+    }
+
+    return undefined
+}
 export function GeneralFields({form}: GeneralFieldsProps) {
     return(
         <>
             <h2>Informatie</h2>
-            <form.Field name={"name"} validators={{
-                onChange: ({ value }) => {
-                    if (!value.trim()) {
-                        return "Naam is verplicht"
-                    }
-
-                    if (expressionRepository.existsByName(value)) {
-                        return "Er bestaat al een Routing Expression met deze naam."
-                    }
-
-                    return undefined
-                }
-            }}>
+            <form.Field name="name"
+                validators={{
+                    onSubmit: ({ value }) => validateName(value),
+                    onChange: ({ value, fieldApi }) =>
+                        fieldApi.form.state.submissionAttempts > 0
+                            ? validateName(value)
+                            : undefined,
+                }}
+            >
                 {(field) => (
                     <div className="w-full max-w-sm">
                         <label htmlFor="name" className="text-sm font-medium">

@@ -45,40 +45,73 @@ export function DestinationsField({form}: DestinationsFieldProps) {
         )
     }
 
+    function validateDepartment(value: string): string | undefined {
+        if (!value) {
+            return "Selecteer een afdeling."
+        }
+
+        if (!departments.some((department) => department.code === value)) {
+            return "Selecteer een geldige afdeling."
+        }
+
+        return undefined
+    }
+
     return(
         <>
             <h2>Dan...</h2>
             <div className={"flex justify-start gap-4"}>
-                <form.Field name={"department"}>
+                <form.Field
+                    name="department"
+                    validators={{
+                        onSubmit: ({ value }) => validateDepartment(value),
+                        onChange: ({ value, fieldApi }) =>
+                            fieldApi.form.state.submissionAttempts > 0
+                                ? validateDepartment(value)
+                                : undefined,
+                    }}
+                >
                     {(field) => {
                         const selectedDepartment = departments.find(
                             (department) => department.code === field.state.value
                         )
 
                         return (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                    >
-                                        {selectedDepartment?.name ??
-                                            "Selecteer afdeling"}
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent>
-                                    {departments.map((department) => (
-                                        <DropdownMenuItem
-                                            key={department.code}
-                                            onSelect={() =>
-                                                field.handleChange(department.code)
+                            <div className="flex flex-col gap-2">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className={
+                                                field.state.meta.errors.length > 0
+                                                    ? "border-destructive"
+                                                    : undefined
                                             }
                                         >
-                                            {department.name}
-                                        </DropdownMenuItem>
-                                    ))}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                                            {selectedDepartment?.name ??
+                                                "Selecteer afdeling"}
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        {departments.map((department) => (
+                                            <DropdownMenuItem
+                                                key={department.code}
+                                                onSelect={() =>
+                                                    field.handleChange(department.code)
+                                                }
+                                            >
+                                                {department.name}
+                                            </DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                {field.state.meta.errors.length > 0 && (
+                                    <p className="text-sm text-destructive">
+                                        {field.state.meta.errors[0]}
+                                    </p>
+                                )}
+                            </div>
                         )
                     }}
                 </form.Field>

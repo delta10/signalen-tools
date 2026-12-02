@@ -9,6 +9,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select"
 import { SearchableMultiSelect } from "@/components/expressions/create-nested-conditions/searchable-multi-select"
 import {Collapsible, CollapsibleContent, CollapsibleTrigger,} from "@/components/ui/collapsible"
 import { getQuestionsForCategories } from "@/utils/questions"
+import {QuestionValueEditor} from "@/components/expressions/create-nested-conditions/question-value-editor.tsx";
 
 type EditorContext = {
     categories: Category[]
@@ -238,8 +239,14 @@ function CategoryFields({props, categories, questions,}: {
     )
 }
 
-export function CategoryValueEditor(props: ValueEditorProps) {
+export function RoutingValueEditor(props: ValueEditorProps) {
     const { categories, questions, areas } = props.context as EditorContext
+
+    if (props.field === "question") {
+        return (
+            <QuestionValueEditor props={props} questions={questions} />
+        )
+    }
 
     if (props.field === "area") {
         const selectedAreas: string[] = Array.isArray(props.value)

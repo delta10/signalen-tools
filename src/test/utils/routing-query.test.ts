@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { validateRoutingQuery } from "@/utils/validate-routing-query"
-import {categoryRuleFixture, areaRuleFixture, referenceDataFixture, createQuery,} from "@/test/fixtures/routing-query"
+import {
+    collectQueryNodeIds,
+    getQueryNodeAtPath,
+    getValidationIssuesForPath,
+    validateRoutingQuery
+} from "@/utils/validate-routing-query"
+import {
+    categoryRuleFixture,
+    areaRuleFixture,
+    referenceDataFixture,
+    createQuery,
+    questionRuleFixture,
+} from "@/test/fixtures/routing-query"
 
 describe("validateRoutingQuery", () => {
     describe("group validation", () => {
@@ -182,6 +193,13 @@ describe("validateRoutingQuery", () => {
 
             expect(validateRoutingQuery(query, referenceDataFixture)).toEqual([])
         })
+
+        it("accepts an area without requiring a category", () => {
+            const query = createQuery([areaRuleFixture])
+
+            expect(validateRoutingQuery(query, referenceDataFixture))
+                .toEqual([])
+        })
     })
 
     describe("validation paths", () => {
@@ -202,6 +220,132 @@ describe("validateRoutingQuery", () => {
                     message: "Selecteer minimaal één categorie.",
                 },
             ])
+        })
+    })
+
+    describe("standalone question validation", () => {
+        it("accepts a standalone question with an answer", () => {
+            const query = createQuery([questionRuleFixture])
+
+            expect(validateRoutingQuery(query, referenceDataFixture))
+                .toEqual([])
+        })
+
+        it("requires a question to be selected", () => {
+            const query = createQuery([
+                {
+                    ...questionRuleFixture,
+                    value: {
+                        question: "",
+                        answer: "",
+                    },
+                },
+            ])
+
+            expect(validateRoutingQuery(query, referenceDataFixture))
+                .toEqual([
+                    {
+                        path: [0],
+                        message: "Selecteer een aanvullende vraag.",
+                    },
+                ])
+        })
+
+        it("requires an answer to be selected", () => {
+            const query = createQuery([
+                {
+                    ...questionRuleFixture,
+                    value: {
+                        question: "Vraag_A",
+                        answer: "",
+                    },
+                },
+            ])
+
+            expect(validateRoutingQuery(query, referenceDataFixture))
+                .toEqual([
+                    {
+                        path: [0],
+                        message: "Selecteer een antwoord.",
+                    },
+                ])
+        })
+
+        it("returns the correct path for an incomplete nested question", () => {
+            const query = createQuery([
+                categoryRuleFixture,
+                createQuery([
+                    areaRuleFixture,
+                    {
+                        ...questionRuleFixture,
+                        value: {
+                            question: "Vraag_A",
+                            answer: "",
+                        },
+                    },
+                ]),
+            ])
+
+            expect(validateRoutingQuery(query, referenceDataFixture))
+                .toEqual([
+                    {
+                        path: [1, 1],
+                        message: "Selecteer een antwoord.",
+                    },
+                ])
+        })
+
+        it("returns errors for multiple incomplete conditions", () => {
+            const query = createQuery([
+                {
+                    ...categoryRuleFixture,
+                    value: { categories: [] },
+                },
+                {
+                    ...questionRuleFixture,
+                    value: {
+                        question: "Vraag_A",
+                        answer: "",
+                    },
+                },
+            ])
+
+            expect(validateRoutingQuery(query, referenceDataFixture))
+                .toEqual([
+                    {
+                        path: [0],
+                        message: "Selecteer minimaal één categorie.",
+                    },
+                    {
+                        path: [1],
+                        message: "Selecteer een antwoord.",
+                    },
+                ])
+        })
+    })
+
+    describe("query validation helpers", () => {
+        it("collects node IDs and resolves nested paths", () => {
+            const rule = { ...categoryRuleFixture, id: "rule-1" }
+            const query = createQuery([
+                { ...createQuery([rule]), id: "group-1" },
+            ])
+
+            expect(collectQueryNodeIds(query))
+                .toEqual(new Set(["group-1", "rule-1"]))
+
+            expect(getQueryNodeAtPath(query, [0, 0])).toEqual(rule)
+            expect(getQueryNodeAtPath(query, [0, 1])).toBeUndefined()
+        })
+
+        it("only returns issues belonging to the exact path", () => {
+            const issues = [
+                { path: [0], message: "Group error" },
+                { path: [0, 1], message: "Rule error" },
+            ]
+
+            expect(getValidationIssuesForPath(issues, [0, 1]))
+                .toEqual([issues[1]])
         })
     })
 })
