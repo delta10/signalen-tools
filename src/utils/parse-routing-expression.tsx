@@ -1,6 +1,6 @@
 import type { RuleGroupType, RuleType } from "react-querybuilder"
 import type { Category } from "@/types/domain/reference-data"
-import type {AreaCondition, CategoryRuleValue} from "@/types/forms/create-expression"
+import type {AreaCondition, CategoryRuleValue, QuestionRuleValue} from "@/types/forms/create-expression"
 
 type Atom = {
     type: "atom"
@@ -168,7 +168,16 @@ function mapAtom(atom: Atom, categories: Category[], question?: Atom): RuleType 
     }
 
     if (atom.field !== "sub") {
-        throw new Error(`Question without category: ${atom.field}`)
+        const questionValue: QuestionRuleValue = {
+            question: atom.field,
+            answer: atom.value,
+        }
+
+        return {
+            field: "question",
+            operator: "=",
+            value: questionValue,
+        }
     }
 
     const category = categories.find(

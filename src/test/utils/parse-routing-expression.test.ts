@@ -65,6 +65,21 @@ describe("parseRoutingExpression", () => {
                 },
             })
         })
+
+        it("parses and serializes a standalone question", () => {
+            const { parsed, reconstructed } = roundTrip('Testvraag == "1"')
+
+            expect(parsed.rules[0]).toMatchObject({
+                field: "question",
+                operator: "=",
+                value: {
+                    question: "Testvraag",
+                    answer: "1",
+                },
+            })
+
+            expect(reconstructed).toBe('(Testvraag == "1")')
+        })
     })
 
     describe("Multiple conditions", () => {
@@ -121,6 +136,18 @@ describe("parseRoutingExpression", () => {
             expect(result.combinator).toBe("or")
             expect(result.rules).toHaveLength(2)
         })
+
+        it.each(["and", "or"] as const)(
+            "preserves standalone questions combined with %s",
+            (combinator) => {
+                const code = `(Vraag_A == "1" ${combinator} Vraag_B == "2")`
+                const { parsed, reconstructed } = roundTrip(code)
+
+                expect(parsed.combinator).toBe(combinator)
+                expect(parsed.rules).toHaveLength(2)
+                expect(reconstructed).toBe(code)
+            }
+        )
     })
 
     describe("Nested conditions", () => {
@@ -215,15 +242,6 @@ describe("parseRoutingExpression", () => {
                     categories
                 )
             ).toThrow("Unknown category")
-        })
-
-        it("rejects a question without a category", () => {
-            expect(() =>
-                parseRoutingExpression(
-                    'Testvraag == "1"',
-                    categories
-                )
-            ).toThrow("Question without category")
         })
 
         it("rejects unsupported syntax", () => {

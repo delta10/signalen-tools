@@ -28,6 +28,25 @@ export function QuestionValueEditor({props, questions, categories}: QuestionValu
     const selectedQuestion = availableQuestions.find(
         (question) => question.key === value.question
     )
+    const answerOptions = selectedQuestion?.answers.map((answer) => ({
+        value: answer.value,
+        label: answer.label,
+    })) ?? []
+
+    const legacyAnswer = selectedQuestion?.answers.find(
+        (answer) => answer.label === value.answer
+    )
+
+    if (legacyAnswer && !answerOptions.some((answer) => answer.value === value.answer)) {
+        const index = answerOptions.findIndex(
+            (answer) => answer.value === legacyAnswer.value
+        )
+
+        answerOptions[index] = {
+            value: value.answer,
+            label: legacyAnswer.label,
+        }
+    }
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -73,10 +92,7 @@ export function QuestionValueEditor({props, questions, categories}: QuestionValu
                     </label>
 
                     <SearchableSelect
-                        options={selectedQuestion.answers.map((answer) => ({
-                            value: answer.value,
-                            label: answer.label,
-                        }))}
+                        options={answerOptions}
                         value={value.answer}
                         onChange={(answer) =>
                             props.handleOnChange({
