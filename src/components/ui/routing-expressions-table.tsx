@@ -7,7 +7,7 @@ import {IconCheck, IconX} from "@tabler/icons-react";
 import {type ColumnDef, columnFilteringFeature} from "@tanstack/react-table"
 import {tableFeatures, useTable, createFilteredRowModel, filterFn_includesString, globalFilteringFeature,} from "@tanstack/react-table"
 import {HighlightText} from "@/components/ui/highlight-text.tsx";
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {RoutingExpressionDetailDialog} from "@/components/expressions/expression-detail-dialog.tsx";
 import {useNavigate} from "@tanstack/react-router";
 
@@ -162,6 +162,7 @@ const features = tableFeatures({
 export function RoutingExpressionsTable({ tableData, globalFilter, onGlobalFilterChange, onDelete }: RoutingExpressionsTableProps ) {
     const navigate = useNavigate()
     const [selectedExpression, setSelectedExpression] = useState<RoutingExpressionTableRow | null>(null)
+    const selectedRowRef = useRef<HTMLTableRowElement | null>(null)
     const columns = getColumns(globalFilter)
     const table = useTable({features, data: tableData, columns, globalFilterFn: "includesString", state: {globalFilter}, onGlobalFilterChange})
     const filteredRows = table.getRowModel().rows
@@ -198,10 +199,14 @@ export function RoutingExpressionsTable({ tableData, globalFilter, onGlobalFilte
                     {table.getRowModel().rows.map((row) => (
                         <TableRow
                             key={row.id}
-                            onClick={() => setSelectedExpression(row.original)}
+                            onClick={(event) => {
+                                selectedRowRef.current = event.currentTarget
+                                setSelectedExpression(row.original)
+                            }}
                             onKeyDown={(event) => {
                                 if (event.key === "Enter" || event.key === " ") {
                                     event.preventDefault()
+                                    selectedRowRef.current = event.currentTarget
                                     setSelectedExpression(row.original)
                                 }
                             }}
@@ -232,6 +237,7 @@ export function RoutingExpressionsTable({ tableData, globalFilter, onGlobalFilte
                     onDelete(expression)
                     setSelectedExpression(null)
                 }}
+                onRestoreFocus={() => selectedRowRef.current?.focus()}
             />
         </>
     )

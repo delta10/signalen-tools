@@ -36,7 +36,7 @@ export function CreateForm({initialValues, expression,}: CreateFormProps) {
                 void form.handleSubmit()
             }}
         >
-            <GeneralFields form={form} />
+            <GeneralFields form={form} expressionId={expression?.id} />
 
             <Separator className="my-4" />
 

@@ -188,7 +188,10 @@ describe("validateRoutingQuery", () => {
 
         it("accepts multiple selected areas", () => {
             const query = createQuery([
-                { ...areaRuleFixture, value: ["WK199101", "WK199102"] },
+                { ...areaRuleFixture, value: [
+                        { type: "district", code: "WK199101" },
+                        { type: "district", code: "WK199102" },
+                    ] },
             ])
 
             expect(validateRoutingQuery(query, referenceDataFixture)).toEqual([])

@@ -42,7 +42,9 @@ describe("parseRoutingExpression", () => {
 
             expect(result.rules[0]).toMatchObject({
                 field: "area",
-                value: ["WK01"],
+                value: [
+                    { type: "district", code: "WK01" },
+                ]
             })
         })
 
@@ -93,7 +95,10 @@ describe("parseRoutingExpression", () => {
 
             expect(result.rules[0]).toMatchObject({
                 field: "area",
-                value: ["WK01", "WK02"],
+                value: [
+                    { type: "district", code: "WK01" },
+                    { type: "district", code: "WK02" },
+                ]
             })
         })
 

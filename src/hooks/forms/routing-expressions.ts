@@ -75,7 +75,7 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
             }
 
             try {
-                if (expressionRepository.existsByName(value.name)) {
+                if (expressionRepository.existsByName(value.name, expression?.id)) {
                     throw new Error(
                         "Er bestaat al een Routing Expression met deze naam."
                     )

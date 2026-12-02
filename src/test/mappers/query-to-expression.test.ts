@@ -52,8 +52,11 @@ describe("mapRoutingQueryToCode", () => {
         const query = createQuery([
             {
                 ...areaRuleFixture,
-                value: ["WK199101", "WK199102"],
-            },
+                value: [
+                    { type: "district", code: "WK199101" },
+                    { type: "district", code: "WK199102" },
+                ]
+            }
         ])
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))

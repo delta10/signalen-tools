@@ -91,6 +91,19 @@ function validateAreaRule(value: unknown, path: number[],): ValidationIssue[] {
         }]
     }
 
+    if (value.some((area) =>
+        !area ||
+        typeof area.type !== "string" ||
+        typeof area.code !== "string" ||
+        !area.type.trim() ||
+        !area.code.trim()
+    )) {
+        return [{
+            path,
+            message: "Selecteer een geldig gebied.",
+        }]
+    }
+
     return []
 }
 

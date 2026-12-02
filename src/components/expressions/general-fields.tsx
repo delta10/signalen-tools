@@ -5,20 +5,22 @@ import {expressionRepository} from "@/repositories/expression-repository.ts";
 
 type GeneralFieldsProps = {
     form: ReturnType<typeof useRoutingExpressionForm>
+    expressionId?: string
 }
 
-function validateName(value: string): string | undefined {
-    if (!value.trim()) {
-        return "Vul een naam in."
+export function GeneralFields({form, expressionId}: GeneralFieldsProps) {
+    function validateName(value: string): string | undefined {
+        if (!value.trim()) {
+            return "Vul een naam in."
+        }
+
+        if (expressionRepository.existsByName(value, expressionId)) {
+            return "Er bestaat al een Routing Expression met deze naam."
+        }
+
+        return undefined
     }
 
-    if (expressionRepository.existsByName(value.trim())) {
-        return "Er bestaat al een Routing Expression met deze naam."
-    }
-
-    return undefined
-}
-export function GeneralFields({form}: GeneralFieldsProps) {
     return(
         <>
             <h2>Informatie</h2>

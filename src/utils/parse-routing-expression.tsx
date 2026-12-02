@@ -1,11 +1,12 @@
 import type { RuleGroupType, RuleType } from "react-querybuilder"
 import type { Category } from "@/types/domain/reference-data"
-import type { CategoryRuleValue } from "@/types/forms/create-expression"
+import type {AreaCondition, CategoryRuleValue} from "@/types/forms/create-expression"
 
 type Atom = {
     type: "atom"
     field: string
     value: string
+    areaType?: string
 }
 
 type Group = {
@@ -17,7 +18,7 @@ type Group = {
 type Node = Atom | Group
 type Token =
     | { type: "open" | "close" | "and" | "or" }
-    | { type: "atom"; field: string; value: string }
+    | Atom
 
 /* Split expression code into recognizable tokens */
 function tokenize(code: string): Token[] {
@@ -25,7 +26,7 @@ function tokenize(code: string): Token[] {
     let position = 0
 
     const patterns = [
-        /^location\s+in\s+areas\."district"\.("(?:\\.|[^"\\])*")/,
+        /^location\s+in\s+areas\.\s*("(?:\\.|[^"\\])*")\.\s*("(?:\\.|[^"\\])*")/,
         /^([A-Za-z_][\w.-]*)\s*==\s*("(?:\\.|[^"\\])*")/,
     ]
 
@@ -58,7 +59,8 @@ function tokenize(code: string): Token[] {
             tokens.push({
                 type: "atom",
                 field: "area",
-                value: JSON.parse(area[1]),
+                areaType: JSON.parse(area[1]),
+                value: JSON.parse(area[2]),
             })
             position += area[0].length
             continue
@@ -145,12 +147,23 @@ function parseTokens(tokens: Token[]): Node {
 /* Convert an atom into a Query Builder rule */
 function mapAtom(atom: Atom, categories: Category[], question?: Atom): RuleType {
     if (atom.field === "area") {
-        if (question) throw new Error("Question cannot belong to an area")
+        if (question) {
+            throw new Error("Question cannot belong to an area")
+        }
+
+        if (!atom.areaType) {
+            throw new Error("Missing area type")
+        }
+
+        const areaCondition: AreaCondition = {
+            type: atom.areaType,
+            code: atom.value,
+        }
 
         return {
             field: "area",
             operator: "=",
-            value: [atom.value],
+            value: [areaCondition],
         }
     }
 
@@ -185,9 +198,7 @@ function isRule(rule: RuleGroupType | RuleType): rule is RuleType {
     return !("rules" in rule)
 }
 
-function mergeOrGroup(
-    rules: (RuleGroupType | RuleType)[]
-): RuleType | null {
+function mergeOrGroup(rules: (RuleGroupType | RuleType)[]): RuleType | null {
     if (rules.length === 0) return null
 
     if (rules.every(
@@ -198,6 +209,13 @@ function mergeOrGroup(
             .flatMap((rule) =>
                 (rule.value as CategoryRuleValue).categories
             )
+
+        if (
+            new Set(categories.map((condition) => condition.category)).size !==
+            categories.length
+        ) {
+            return null
+        }
 
         return {
             field: "category",
@@ -211,7 +229,7 @@ function mergeOrGroup(
     )) {
         const areas = rules
             .filter(isRule)
-            .flatMap((rule) => rule.value as string[])
+            .flatMap((rule) => rule.value as AreaCondition[])
 
         return {
             field: "area",
@@ -223,6 +241,13 @@ function mergeOrGroup(
     return null
 }
 
+function flattenAndChildren(children: Node[]): Node[] {
+    return children.flatMap((child) =>
+        child.type === "group" && child.combinator === "and"
+            ? flattenAndChildren(child.children)
+            : [child]
+    )
+}
 
 /* Convert the logical tree into React Query Builder data */
 function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
@@ -230,16 +255,44 @@ function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
         return mapAtom(node, categories)
     }
 
-    // A category and its question belong to one Query Builder rule.
-    if (
-        node.combinator === "and" &&
-        node.children.length === 2 &&
-        node.children[0].type === "atom" &&
-        node.children[1].type === "atom" &&
-        node.children[0].field === "sub" &&
-        !["sub", "area"].includes(node.children[1].field)
-    ) {
-        return mapAtom(node.children[0], categories, node.children[1])
+    if (node.combinator === "and") {
+        const children = flattenAndChildren(node.children)
+
+        const categoryAtoms = children.filter(
+            (child): child is Atom =>
+                child.type === "atom" && child.field === "sub"
+        )
+
+        const questionAtoms = children.filter(
+            (child): child is Atom =>
+                child.type === "atom" &&
+                !["sub", "area"].includes(child.field)
+        )
+
+        if (categoryAtoms.length === 1 && questionAtoms.length === 1) {
+            const category = categoryAtoms[0]
+            const question = questionAtoms[0]
+
+            const remainingChildren = children.filter(
+                (child) => child !== category && child !== question
+            )
+
+            const categoryRule = mapAtom(category, categories, question)
+
+            if (remainingChildren.length === 0) {
+                return categoryRule
+            }
+
+            return {
+                combinator: "and",
+                rules: [
+                    categoryRule,
+                    ...remainingChildren.map((child) =>
+                        mapNode(child, categories)
+                    ),
+                ],
+            }
+        }
     }
 
     const rules = node.children.map((child) =>

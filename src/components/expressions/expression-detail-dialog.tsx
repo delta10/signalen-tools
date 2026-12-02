@@ -22,16 +22,23 @@ type RoutingExpressionDetailDialogProps = {
     onClose: () => void
     onEdit: (expression: RoutingExpressionTableRow) => void
     onDelete: (expression: RoutingExpressionTableRow) => void
+    onRestoreFocus: () => void
 }
 
-export function RoutingExpressionDetailDialog({expression, onClose, onEdit, onDelete,}: RoutingExpressionDetailDialogProps) {
+export function RoutingExpressionDetailDialog({expression, onClose, onEdit, onDelete, onRestoreFocus}: RoutingExpressionDetailDialogProps) {
     if (!expression) return null
 
     return (
         <Dialog open={true} onOpenChange={(open) => {
             if (!open) onClose()
         }}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent
+                className="sm:max-w-2xl"
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault()
+                    onRestoreFocus()
+                }}
+            >
                 <DialogHeader>
                     <DialogTitle>{expression.name}</DialogTitle>
                 </DialogHeader>
