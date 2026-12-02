@@ -23,7 +23,9 @@ export const categoryRuleFixture: RuleType = {
 export const areaRuleFixture: RuleType = {
     field: "area",
     operator: "=",
-    value: ["WK199101"],
+    value: [
+        { type: "district", code: "WK199101" },
+    ],
 }
 
 export const questionRuleFixture: RuleType = {
