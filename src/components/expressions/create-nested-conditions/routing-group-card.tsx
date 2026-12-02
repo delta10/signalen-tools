@@ -1,9 +1,10 @@
 import {RuleGroupBodyComponents, useRuleGroup, type RuleGroupProps,} from "react-querybuilder"
-import {IconDots, IconGitBranch, IconPlus, IconTrash,} from "@tabler/icons-react"
+import {IconGitBranch, IconPlus, IconTrash,} from "@tabler/icons-react"
 import {Card, CardContent} from "@/components/ui/card.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select.tsx"
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu.tsx"
+import {getValidationIssuesForPath, type ValidationIssue} from "@/utils/validate-routing-query.ts";
+import {cn} from "@/lib/utils.ts";
 
 export function RoutingGroupCard(props: RuleGroupProps) {
     const group = useRuleGroup(props)
@@ -11,8 +12,16 @@ export function RoutingGroupCard(props: RuleGroupProps) {
     const disabled = props.disabled || props.parentDisabled
     const combinator = props.ruleGroup.combinator ?? "and"
 
+    const validationIssues: ValidationIssue[] = props.context?.validationIssues ?? []
+    const issues = getValidationIssuesForPath(validationIssues, props.path,)
+    const hasErrors = issues.length > 0
+
     return (
-        <Card className="min-w-0 gap-4 p-4">
+        <Card className={cn(
+                "min-w-0 gap-4 p-4",
+                hasErrors && "border-destructive"
+            )}
+        >
             <CardContent className="min-w-0 space-y-4 px-0">
 
                 {/* Group combinator */}
@@ -58,7 +67,7 @@ export function RoutingGroupCard(props: RuleGroupProps) {
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button
                         type="button"
                         variant="outline"
@@ -68,27 +77,28 @@ export function RoutingGroupCard(props: RuleGroupProps) {
                         <IconPlus size={16} />
                         Voorwaarde toevoegen
                     </Button>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                disabled={disabled}
-                            >
-                                <IconDots size={18} />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                            <DropdownMenuItem
-                                onSelect={() => group.addGroup()}
-                            >
-                                <IconGitBranch size={16} />
-                                Groep voorwaarden toevoegen
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={disabled}
+                        onClick={group.addGroup}
+                    >
+                        <IconGitBranch size={16} />
+                        Groep toevoegen
+                    </Button>
                 </div>
+                {hasErrors && (
+                    <div className="space-y-1">
+                        {issues.map((issue, index) => (
+                            <p
+                                key={index}
+                                className="text-sm text-destructive"
+                            >
+                                {issue.message}
+                            </p>
+                        ))}
+                    </div>
+                )}
             </CardContent>
         </Card>
     )

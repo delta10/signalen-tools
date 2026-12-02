@@ -1,6 +1,6 @@
 import type { RuleGroupType, RuleType } from "react-querybuilder"
 import type { Category } from "@/types/domain/reference-data"
-import type { CategoryRuleValue } from "@/types/forms/create-expression"
+import type {CategoryRuleValue, QuestionRuleValue} from "@/types/forms/create-expression"
 
 type ReferenceData = {
     categories: Category[]
@@ -30,13 +30,16 @@ function mapGroupToCode(group: RuleGroupType, data: ReferenceData): string {
     return `(${conditions.join(` ${group.combinator} `)})`
 }
 
-function mapRuleToCode(rule: RuleType, data: ReferenceData,): string {
+function mapRuleToCode(rule: RuleType, data: ReferenceData): string {
     switch (rule.field) {
         case "category":
             return mapCategoryRuleToCode(rule.value, data.categories)
 
         case "area":
             return mapAreaRuleToCode(rule.value)
+
+        case "question":
+            return mapQuestionRuleToCode(rule.value)
 
         default:
             throw new Error(`Unsupported field: ${rule.field}`)
@@ -97,4 +100,18 @@ function mapAreaRuleToCode(value: unknown): string {
     })
 
     return `(${conditions.join(" or ")})`
+}
+
+function mapQuestionRuleToCode(value: unknown): string {
+    const questionValue = value as QuestionRuleValue
+
+    if (!questionValue?.question) {
+        throw new Error("No question selected")
+    }
+
+    if (!questionValue.answer) {
+        throw new Error("No answer selected")
+    }
+
+    return `${questionValue.question} == ${JSON.stringify(questionValue.answer)}`
 }

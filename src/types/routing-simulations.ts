@@ -3,8 +3,7 @@ import type { Expression } from "@/types/domain/routing"
 export type RoutingSimulationFormData = {
     category: string
     area: string
-    question: string
-    answer: string
+    answers: Record<string, string>
 }
 
 export type RoutingSimulationData = RoutingSimulationFormData

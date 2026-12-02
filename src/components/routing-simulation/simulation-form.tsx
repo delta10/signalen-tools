@@ -1,6 +1,5 @@
 import {Separator} from "@/components/ui/separator.tsx";
 import {useRoutingSimulationForm} from "@/hooks/forms/use-routing-simulation-form.ts";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {useQuery} from "@tanstack/react-query";
 import {getCategories} from "@/services/categories.tsx";
@@ -13,6 +12,7 @@ import type {SimulationFormProps} from "@/types/routing-simulations.ts";
 import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
 import {SearchableSelect} from "@/components/ui/searchable-select.tsx";
 import { getQuestionsForCategories } from "@/utils/questions"
+import {SimulationQuestionFields} from "@/components/routing-simulation/simulation-question-fields.tsx";
 
 export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
     const form = useRoutingSimulationForm()
@@ -86,9 +86,7 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                                     value={field.state.value}
                                     onChange={(category) => {
                                         field.handleChange(category)
-
-                                        form.setFieldValue("question", "")
-                                        form.setFieldValue("answer", "")
+                                        form.setFieldValue("answers", {})
                                     }}
                                     placeholder="Selecteer een categorie"
                                     searchPlaceholder="Zoek categorie..."
@@ -120,89 +118,22 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                         )}
                     </form.Field>
                     <form.Subscribe selector={(state) => state.values.category}>
-                        {(selectedCategory) => (
-                            <form.Field name="question">
-                                {(field) => {
-                                    const relevantQuestions = getQuestionsForCategories(questions, categories, [selectedCategory])
-
-                                    if (relevantQuestions.length === 0) {
-                                        return null
-                                    }
-
-                                    return (
-                                        <>
-                                            <label htmlFor={field.name}>
-                                                Aanvullende vraag:
-                                            </label>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button type="button" variant="outline">
-                                                        {relevantQuestions.find(
-                                                            (question) => question.key === field.state.value
-                                                        )?.label ?? "Selecteer een vraag"}
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    {relevantQuestions.map((question) => (
-                                                        <DropdownMenuItem
-                                                            key={question.key}
-                                                            onSelect={() => {
-                                                                field.handleChange(question.key)
-                                                                form.setFieldValue("answer", "")
-                                                            }}
-                                                        >
-                                                            {question.label}
-                                                        </DropdownMenuItem>
-                                                    ))}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </>
-                                    )
-                                }}
-                            </form.Field>
-                        )}
-                    </form.Subscribe>
-                    <form.Subscribe selector={(state) => state.values.question}>
-                        {(selectedQuestionKey) => {
-                            const selectedQuestion = questions.find(
-                                (question) => question.key === selectedQuestionKey
-                            )
-
-                            if (!selectedQuestion) {
-                                return null
-                            }
-
-                            const answers = selectedQuestion.answers
-                            if (answers.length === 0) {
-                                return null
-                            }
+                        {(selectedCategory) => {
+                            const relevantQuestions = getQuestionsForCategories(
+                                questions,
+                                categories,
+                                [selectedCategory]
+                            ).filter((question) => question.answers.length > 0)
 
                             return (
-                                <form.Field name="answer">
+                                <form.Field name="answers">
                                     {(field) => (
-                                        <>
-                                            <label htmlFor={field.name}>
-                                                Antwoord:
-                                            </label>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button type="button" variant="outline">
-                                                        {answers.find(
-                                                            (answer) => answer.value === field.state.value
-                                                        )?.label ?? "Selecteer een antwoord"}
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    {answers.map((answer) => (
-                                                        <DropdownMenuItem key={answer.value}
-                                                            onSelect={() => field.handleChange(answer.value)}
-                                                        >
-                                                            {answer.label}
-                                                        </DropdownMenuItem>
-                                                    ))}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </>
+                                        <SimulationQuestionFields
+                                            key={selectedCategory}
+                                            questions={relevantQuestions}
+                                            answers={field.state.value}
+                                            onChange={field.handleChange}
+                                        />
                                     )}
                                 </form.Field>
                             )

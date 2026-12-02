@@ -18,6 +18,9 @@ export function RoutingFieldSelector(props: FieldSelectorProps) {
                 <SelectItem value="area">
                     Gebied
                 </SelectItem>
+                <SelectItem value="question">
+                    Aanvullende vraag
+                </SelectItem>
             </SelectContent>
         </Select>
     )

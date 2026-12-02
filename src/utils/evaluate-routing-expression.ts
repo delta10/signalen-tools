@@ -9,8 +9,7 @@ type EvaluationData = {
 /* Split expression code into conditions, operators and parentheses */
 function tokenize(code: string): string[] {
     const pattern =
-        /\s*(\(|\)|\band\b|\bor\b|location\s+in\s+areas\."(?:\\.|[^"\\])*"\."(?:\\.|[^"\\])*"|[A-Za-z_][A-Za-z0-9_]*\s*==\s*"(?:\\.|[^"\\])*")/gy
-
+        /\s*(\(|\)|\band\b|\bor\b|location\s+in\s+areas\.\s*"(?:\\.|[^"\\])*"\.\s*"(?:\\.|[^"\\])*"|[A-Za-z_][A-Za-z0-9_]*\s*==\s*"(?:\\.|[^"\\])*")/gy
     const tokens: string[] = []
     let position = 0
 
@@ -34,7 +33,7 @@ function tokenize(code: string): string[] {
 /* Evaluate an individual category, area or question condition */
 function evaluateCondition(condition: string, { simulation, categories }: EvaluationData,): boolean {
     const areaMatch = condition.match(
-        /^location\s+in\s+areas\.("(?:\\.|[^"\\])*")\.("(?:\\.|[^"\\])*")$/
+        /^location\s+in\s+areas\.\s*("(?:\\.|[^"\\])*")\.\s*("(?:\\.|[^"\\])*")$/
     )
 
     if (areaMatch) {
@@ -61,10 +60,7 @@ function evaluateCondition(condition: string, { simulation, categories }: Evalua
         return category?.name === value
     }
 
-    return (
-        simulation.question === field &&
-        simulation.answer === value
-    )
+    return simulation.answers[field] === value
 }
 
 /* Evaluate expression code recursively, respecting AND/OR precedence */

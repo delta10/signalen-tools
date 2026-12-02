@@ -51,7 +51,6 @@ export function useRoutingExpressionForm() {
             }
 
             if (!value.name.trim() || !value.department) {
-                toast.error("Vul de verplichte velden in.")
                 return
             }
 
@@ -59,7 +58,6 @@ export function useRoutingExpressionForm() {
             const issues = validateRoutingQuery(query, { categories })
 
             if (issues.length > 0) {
-                toast.error(issues[0].message)
                 return
             }
 
@@ -68,7 +66,6 @@ export function useRoutingExpressionForm() {
             )
 
             if (!department) {
-                toast.error("Selecteer een geldige afdeling.")
                 return
             }
 

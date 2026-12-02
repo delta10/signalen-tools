@@ -13,8 +13,7 @@ export const categoriesFixture = [
 export const simulationFixture: RoutingSimulationData = {
     category: "bank",
     area: "WK199101",
-    question: "",
-    answer: "",
+    answers: {},
 }
 
 /* Create an expression with overridable properties */

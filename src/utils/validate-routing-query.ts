@@ -1,5 +1,5 @@
-import type { RuleGroupType } from "react-querybuilder"
-import type { CategoryRuleValue } from "@/types/forms/create-expression"
+import type {RuleGroupType, RuleType} from "react-querybuilder"
+import type {CategoryRuleValue, QuestionRuleValue} from "@/types/forms/create-expression"
 import type { Category } from "@/types/domain/reference-data"
 
 export type ValidationIssue = {
@@ -12,22 +12,6 @@ type ReferenceData = {
 }
 
 export function validateRoutingQuery(query: RuleGroupType, data: ReferenceData,): ValidationIssue[] {
-    const issues = validateGroup(query, data, [])
-
-    if (!hasValidField(query, "category")) {
-        issues.push({
-            path: [],
-            message: "Voeg minimaal één categorie toe.",
-        })
-    }
-
-    if (!hasValidField(query, "area")) {
-        issues.push({
-            path: [],
-            message: "Voeg minimaal één gebied toe.",
-        })
-    }
-
     return validateGroup(query, data, [])
 }
 
@@ -58,6 +42,12 @@ function validateGroup(group: RuleGroupType, data: ReferenceData, path: number[]
 
             case "area":
                 issues.push(...validateAreaRule(rule.value, rulePath))
+                break
+
+            case "question":
+                issues.push(
+                    ...validateQuestionRule(rule.value, rulePath)
+                )
                 break
         }
     })
@@ -104,23 +94,68 @@ function validateAreaRule(value: unknown, path: number[],): ValidationIssue[] {
     return []
 }
 
-function hasValidField(group: RuleGroupType, field: "category" | "area",): boolean {
-    return group.rules.some((rule) => {
-        if ("rules" in rule) {
-            return hasValidField(rule as RuleGroupType, field)
+function validateQuestionRule(value: unknown, path: number[],): ValidationIssue[] {
+    const questionValue = value as QuestionRuleValue
+
+    if (!questionValue?.question) {
+        return [{
+            path,
+            message: "Selecteer een aanvullende vraag.",
+        }]
+    }
+
+    if (!questionValue.answer) {
+        return [{
+            path,
+            message: "Selecteer een antwoord.",
+        }]
+    }
+
+    return []
+}
+
+export function getValidationIssuesForPath(issues: ValidationIssue[], path: number[],): ValidationIssue[] {
+    return issues.filter(
+        (issue) =>
+            issue.path.length === path.length &&
+            issue.path.every(
+                (index, position) => index === path[position]
+            )
+    )
+}
+
+export function collectQueryNodeIds(query: RuleGroupType,): Set<string> {
+    const ids = new Set<string>()
+
+    function collect(node: RuleGroupType | RuleType) {
+        if (node.id) {
+            ids.add(node.id)
         }
 
-        if (rule.field !== field) {
-            return false
+        if ("rules" in node) {
+            node.rules.forEach(collect)
+        }
+    }
+
+    collect(query)
+    return ids
+}
+
+export function getQueryNodeAtPath(query: RuleGroupType, path: number[],): RuleGroupType | RuleType | undefined {
+    let node: RuleGroupType | RuleType = query
+
+    for (const index of path) {
+        if (!("rules" in node)) {
+            return undefined
         }
 
-        if (field === "category") {
-            const value = rule.value as CategoryRuleValue
-            return Array.isArray(value?.categories) &&
-                value.categories.length > 0
+        const child: RuleGroupType | RuleType | undefined = node.rules[index]
+        if (!child) {
+            return undefined
         }
 
-        return Array.isArray(rule.value) &&
-            rule.value.length > 0
-    })
+        node = child
+    }
+
+    return node
 }

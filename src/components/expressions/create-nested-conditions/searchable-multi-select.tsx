@@ -76,6 +76,7 @@ export function SearchableMultiSelect({
                                     <CommandItem
                                         key={option.value}
                                         value={`${option.label} ${option.searchTerms ?? ""}`}
+                                        aria-label={`${option.label}, ${selected ? "geselecteerd" : "niet geselecteerd"}`}
                                         onSelect={() => toggleValue(option.value)}
                                     >
                                         <IconCheck
