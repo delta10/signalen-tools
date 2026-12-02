@@ -1,12 +1,15 @@
 import { useForm } from "@tanstack/react-form"
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression.ts"
-import {mapCreateExpressionFormToTransfers} from "@/mappers/form-to-transfer.ts";
 import {useNavigate} from "@tanstack/react-router";
-import {useQueryClient} from "@tanstack/react-query";
+import {useQuery} from "@tanstack/react-query";
 import {toast} from "sonner";
-import type {ExpressionTransfer, RoutingExpressionTransfer} from "@/types/import-export/expressions.ts";
 import {validateManualExpression} from "@/utils/validate-manual-expression.ts";
 import { useRef } from "react"
+import {useExpressionActions} from "@/hooks/import-export/use-expressions.ts"
+import {getDepartments} from "@/services/departments.tsx";
+import {mapCreateExpressionFormToDomain} from "@/mappers/create-expression.ts";
+import {getCategories} from "@/services/categories.tsx";
+import {expressionRepository} from "@/repositories/expression-repository.ts";
 
 export type SaveAction =
     | "save"
@@ -23,12 +26,23 @@ const defaultValues: RoutingExpressionFormData = {
     conditionOperator: "AND",
     inputMode: "visual",
     manualCode: "",
+    user: "",
 }
 
 export function useRoutingExpressionForm() {
     const navigate = useNavigate()
-    const queryClient = useQueryClient()
     const saveActionRef = useRef<SaveAction>("save")
+    const { add } = useExpressionActions()
+
+    const { data: departments = [] } = useQuery({
+        queryKey: ["departments"],
+        queryFn: getDepartments,
+    })
+
+    const { data: categories = [] } = useQuery({
+        queryKey: ["categories"],
+        queryFn: getCategories,
+    })
 
     const form = useForm({
         defaultValues,
@@ -42,63 +56,44 @@ export function useRoutingExpressionForm() {
                 }
             }
 
-            const result = mapCreateExpressionFormToTransfers(value)
+            try {
+                if (expressionRepository.existsByName(value.name)) {
+                    throw new Error(
+                        "Er bestaat al een Routing Expression met deze naam."
+                    )
+                }
 
-            // Temporary storage
-            const existingExpressions: ExpressionTransfer[] =
-                JSON.parse(localStorage.getItem("newExpressions") ?? "[]")
+                const newExpression = mapCreateExpressionFormToDomain(
+                    value,
+                    departments,
+                    categories
+                )
+                add(newExpression)
 
-            const existingRoutingExpressions: RoutingExpressionTransfer[] =
-                JSON.parse(localStorage.getItem("newRoutingExpressions") ?? "[]")
+                toast.success("Routing Expression succesvol toegevoegd")
 
-            localStorage.setItem(
-                "newExpressions",
-                JSON.stringify([
-                    ...existingExpressions,
-                    result.expression,
-                ])
-            )
+                const action = saveActionRef.current
+                saveActionRef.current = "save"
 
-            localStorage.setItem(
-                "newRoutingExpressions",
-                JSON.stringify([
-                    ...existingRoutingExpressions,
-                    result.routingExpression,
-                ])
-            )
-
-            await queryClient.invalidateQueries({
-                queryKey: ["expressions"],
-            })
-
-            await queryClient.invalidateQueries({
-                queryKey: ["routing-expressions"],
-            })
-
-            toast.success("Routing Expression succesvol toegevoegd")
-
-            const action = saveActionRef.current
-            saveActionRef.current = "save"
-
-            switch (action) {
-                case "save-and-test":
-                    await navigate({
-                        to: "/routing-expressions/simulate",
-                    })
-                    break
-
-                case "save-and-new":
-                    form.reset()
-                    break
-
-                case "save-and-duplicate":
-                    form.setFieldValue("name", "")
-                    break
-
-                default:
-                    await navigate({
-                        to: "/routing-expressions",
-                    })
+                switch (action) {
+                    case "save-and-test":
+                        await navigate({ to: "/routing-expressions/simulate" })
+                        break
+                    case "save-and-new":
+                        form.reset()
+                        break
+                    case "save-and-duplicate":
+                        form.setFieldValue("name", "")
+                        break
+                    default:
+                        await navigate({ to: "/routing-expressions" })
+                }
+            } catch (error) {
+                toast.error(
+                    error instanceof Error
+                        ? error.message
+                        : "Routing Expression kon niet worden toegevoegd."
+                )
             }
         },
     })

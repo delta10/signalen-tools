@@ -5,26 +5,23 @@ import {
     BreadcrumbList, BreadcrumbPage,
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import {Link, useMatches} from "@tanstack/react-router";
+import {Link, useMatches, useLocation} from "@tanstack/react-router";
 import {Fragment} from "react";
 
 export function AppHeader() {
     const matches = useMatches();
 
-    const routeBreadcrumbs = matches
-        .filter((match) => match.staticData?.breadcrumb)
-        .map((match) => match.staticData.breadcrumb!)
+    const pathname = useLocation({
+        select: (location) => location.pathname
+    });
 
-    const isHome = matches.some(
-        (match) => match.routeId === "/"
+    const isHome = pathname === "/";
+
+    const breadcrumbMatches = matches.filter(
+        (match) =>
+            match.staticData?.breadcrumb &&
+            match.staticData.breadcrumb.to !== "/"
     )
-
-    const breadcrumbs = isHome
-        ? routeBreadcrumbs
-        : [
-            { label: "Home", to: "/" as const },
-            ...routeBreadcrumbs,
-        ]
 
     return(
         <>
@@ -32,12 +29,30 @@ export function AppHeader() {
                 <div className="flex items-center gap-1 text-sm lg:gap-2 lg:text-base">
                     <Breadcrumb>
                         <BreadcrumbList>
-                            {breadcrumbs.map((breadcrumb, index) => {
-                                const isLast = index === breadcrumbs.length - 1
+                            <BreadcrumbItem>
+                                {isHome ? (
+                                    <BreadcrumbPage className="flex items-center gap-2">
+                                        Home
+                                    </BreadcrumbPage>
+                                ) : (
+                                    <BreadcrumbLink asChild>
+                                        <Link
+                                            to="/"
+                                            className="flex items-center gap-2 hover:underline"
+                                        >
+                                            Home
+                                        </Link>
+                                    </BreadcrumbLink>
+                                )}
+                            </BreadcrumbItem>
+                            {breadcrumbMatches.length > 0 && <BreadcrumbSeparator />}
+                            {breadcrumbMatches.map((match, index) => {
+                                const breadcrumb = match.staticData.breadcrumb!
+                                const isLast = index === breadcrumbMatches.length - 1
                                 return (
-                                    <Fragment key={breadcrumb.to}>
+                                    <Fragment key={match.id}>
                                         <BreadcrumbItem>
-                                            {isLast ? (
+                                            {isLast || !breadcrumb.to ? (
                                                 <BreadcrumbPage>
                                                     {breadcrumb.label}
                                                 </BreadcrumbPage>

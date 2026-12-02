@@ -22,6 +22,7 @@ export type RoutingExpressionFormData = {
     department: string
     inputMode: "visual" | "manual"
     manualCode: string
+    user: string
 }
 
 export const ConditionTypes = {
@@ -32,8 +33,6 @@ export const ConditionTypes = {
 
 export type ConditionType =
     typeof ConditionTypes[keyof typeof ConditionTypes]
-
-export type FormConditionType = ConditionType | ""
 
 export const ConditionOperators = {
     AND: "AND",
