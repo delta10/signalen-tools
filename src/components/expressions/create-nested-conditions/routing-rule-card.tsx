@@ -1,11 +1,19 @@
 import { Rule, type RuleProps } from "react-querybuilder"
-import { IconMapPin, IconTag } from "@tabler/icons-react"
+import {IconHelpCircle, IconMapPin, IconTag} from "@tabler/icons-react"
 import {Card, CardContent, CardHeader, CardTitle,} from "@/components/ui/card"
 import {getValidationIssuesForPath, type ValidationIssue} from "@/utils/validate-routing-query.ts";
 import {cn} from "@/lib/utils";
 
 export function RoutingRuleCard(props: RuleProps) {
-    const isCategory = props.rule.field === "category"
+    const fieldConfig = {
+        category: { label: "Categorie", icon: IconTag },
+        area: { label: "Gebied", icon: IconMapPin },
+        question: { label: "Aanvullende vraag", icon: IconHelpCircle },
+    }
+    const config = fieldConfig[
+        props.rule.field as keyof typeof fieldConfig
+        ]
+    const Icon = config?.icon ?? IconHelpCircle
 
     const validationIssues: ValidationIssue[] = props.context?.validationIssues ?? []
     const issues = getValidationIssuesForPath(validationIssues, props.path)
@@ -19,13 +27,8 @@ export function RoutingRuleCard(props: RuleProps) {
         >
             <CardHeader className="px-4 pr-14">
                 <CardTitle className="flex items-center gap-2 text-sm">
-                    {isCategory ? (
-                        <IconTag size={18} />
-                    ) : (
-                        <IconMapPin size={18} />
-                    )}
-
-                    {isCategory ? "Categorie" : "Gebied"}
+                    <Icon size={18} />
+                    {config?.label ?? "Voorwaarde"}
                 </CardTitle>
             </CardHeader>
 

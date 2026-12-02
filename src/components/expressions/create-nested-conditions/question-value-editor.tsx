@@ -1,5 +1,5 @@
 import type { ValueEditorProps } from "react-querybuilder"
-import type { Question } from "@/types/domain/reference-data"
+import type {Category, Question} from "@/types/domain/reference-data"
 import type { QuestionRuleValue } from "@/types/forms/create-expression"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { isSupportedQuestion } from "@/utils/questions"
@@ -7,6 +7,7 @@ import { isSupportedQuestion } from "@/utils/questions"
 type QuestionValueEditorProps = {
     props: ValueEditorProps
     questions: Question[]
+    categories: Category[]
 }
 
 const emptyValue: QuestionRuleValue = {
@@ -14,7 +15,7 @@ const emptyValue: QuestionRuleValue = {
     answer: "",
 }
 
-export function QuestionValueEditor({props, questions,}: QuestionValueEditorProps) {
+export function QuestionValueEditor({props, questions, categories}: QuestionValueEditorProps) {
     const value: QuestionRuleValue =
         props.value &&
         typeof props.value === "object" &&
@@ -36,11 +37,22 @@ export function QuestionValueEditor({props, questions,}: QuestionValueEditorProp
                 </label>
 
                 <SearchableSelect
-                    options={availableQuestions.map((question) => ({
-                        value: question.key,
-                        label: question.label,
-                        searchTerms: question.key,
-                    }))}
+                    options={availableQuestions.map((question) => {
+                        const categoryNames = categories
+                            .filter((category) =>
+                                question.categoryIds.includes(category.id)
+                            )
+                            .map((category) => category.name)
+
+                        return {
+                            value: question.key,
+                            label: question.label,
+                            description: [
+                                question.key,
+                                ...categoryNames,
+                            ].join(" · "),
+                        }
+                    })}
                     value={value.question}
                     onChange={(question) =>
                         props.handleOnChange({

@@ -178,7 +178,7 @@ function CategoryFields({props, categories, questions,}: {
                                                         options={availableQuestions.map((q) => ({
                                                             value: q.key,
                                                             label: q.label,
-                                                            searchTerms: q.key,
+                                                            description: q.key,
                                                         }))}
                                                         value={condition.question}
                                                         onChange={(question) =>
@@ -244,7 +244,7 @@ export function RoutingValueEditor(props: ValueEditorProps) {
 
     if (props.field === "question") {
         return (
-            <QuestionValueEditor props={props} questions={questions} />
+            <QuestionValueEditor props={props} questions={questions} categories={categories} />
         )
     }
 

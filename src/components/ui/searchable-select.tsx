@@ -9,6 +9,7 @@ export type SearchableOption = {
     value: string
     label: string
     searchTerms?: string
+    description?: string
 }
 
 type SearchableSelectProps = {
@@ -59,7 +60,7 @@ export function SearchableSelect({options, value, onChange, placeholder, searchP
                             {options.map((option) => (
                                 <CommandItem
                                     key={option.value}
-                                    value={`${option.label} ${option.searchTerms ?? ""}`}
+                                    value={`${option.label} ${option.searchTerms ?? ""} ${option.description ?? ""}`}
                                     onSelect={() => {
                                         onChange(option.value)
                                         setOpen(false)
@@ -73,8 +74,16 @@ export function SearchableSelect({options, value, onChange, placeholder, searchP
                                                 : "opacity-0"
                                         }
                                     />
-
-                                    {option.label}
+                                    <div className="min-w-0 flex-1">
+                                        <div className="wrap-break-word">
+                                            {option.label}
+                                        </div>
+                                        {option.description && (
+                                            <div className="break-all text-xs text-muted-foreground">
+                                                {option.description}
+                                            </div>
+                                        )}
+                                    </div>
                                 </CommandItem>
                             ))}
                         </CommandGroup>
