@@ -1,7 +1,6 @@
 import {HighlightText} from "@/components/ui/highlight-text.tsx";
 import {routingTypeLabels} from "@/utils/routing-expressions.ts";
 import {Badge} from "@/components/ui/badge.tsx";
-import {ExpandableCategoryList} from "@/components/ui/category-list.tsx";
 import {IconCheck, IconX} from "@tabler/icons-react";
 import type {ColumnDef} from "@tanstack/react-table";
 import type {features} from "@/components/routing-expressions-table/table-config.tsx";
@@ -49,9 +48,31 @@ export function getColumns(globalFilter: string): ColumnDef<typeof features, Rou
             id: "categories",
             header: "Categorie",
             accessorFn: (row) => row.categories.join(" "),
-            cell: ({ row }) => (
-                <ExpandableCategoryList categories={row.original.categories} searchTerm={globalFilter}/>
-            ),
+            cell: ({ row }) => {
+                const categories = row.original.categories
+                const remainingCount = categories.length - 3
+
+                return (
+                    <div className="text-sm">
+                        {categories.length > 0 ? (
+                            <>
+                                <HighlightText
+                                    text={categories.slice(0, 3).join(", ")}
+                                    searchTerm={globalFilter}
+                                />
+
+                                {remainingCount > 0 && (
+                                    <span className="ml-1 text-muted-foreground">
+                                        +{remainingCount} meer
+                                    </span>
+                                )}
+                            </>
+                        ) : (
+                            "-"
+                        )}
+                    </div>
+                )
+            },
         },
         {
             id: "areas",

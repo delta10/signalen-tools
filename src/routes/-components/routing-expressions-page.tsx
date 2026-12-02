@@ -1,6 +1,6 @@
 import {Button} from "@/components/ui/button.tsx";
-import {Link} from "@tanstack/react-router";
-import {IconPlus} from '@tabler/icons-react';
+import {Link, useNavigate} from "@tanstack/react-router";
+import { IconPlus } from '@tabler/icons-react';
 import { IconFlask } from '@tabler/icons-react';
 import {Skeleton} from "@/components/ui/skeleton.tsx";
 import {getAreas} from "@/services/areas.tsx";
@@ -17,7 +17,8 @@ import type { ColumnVisibilityState, SortingState } from "@tanstack/react-table"
 import { SortingMenu } from "@/components/routing-expressions-table/sorting-menu"
 import {ExpressionFileActions} from "@/components/import-export/expression-file-actions.tsx";
 import {getDepartments} from "@/services/departments.tsx";
-import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
+import {useExpressionActions, useExpressions} from "@/hooks/import-export/use-expressions.ts";
+import {toast} from "sonner";
 import { getReferenceDataStatus } from "@/utils/reference-data-status";
 import {useQuestions} from "@/hooks/questions/use-questions.ts";
 
@@ -27,6 +28,7 @@ export function RoutingExpressionsPage() {
         pageSize: 8,
     })
     const [sorting, setSorting] = useState<SortingState>([{ id: "order", desc: false }])
+    const navigate = useNavigate()
     const [globalFilter, setGlobalFilter] = useState("")
     const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() => {
         const stored = localStorage.getItem("routing-expressions-column-visibility")
@@ -94,6 +96,7 @@ export function RoutingExpressionsPage() {
         autoResetPageIndex: true,
     })
 
+    const { remove } = useExpressionActions()
     const isLoading = isExpressionsLoading || isDepartmentsLoading || isQuestionsLoading || isAreasLoading
     const error = expressionsError || departmentsError || questionsError || areasError
 
@@ -203,7 +206,29 @@ export function RoutingExpressionsPage() {
                 </div>
             </div>
             <div className={"py-6"}>
-                <RoutingExpressionsTable table={table} />
+                <RoutingExpressionsTable
+                    table={table}
+                    onEdit={(expression) => {
+                        navigate({
+                            to: "/routing-expressions/$expressionId/edit",
+                            params: {
+                                expressionId: expression.id,
+                            },
+                        })
+                    }}
+                    onDelete={(expression) => {
+                        try {
+                            remove(expression.id)
+                            toast.success("Routing expression verwijderd", {
+                                description: `"${expression.name}" is succesvol verwijderd.`,
+                            })
+                        } catch {
+                            toast.error("Verwijderen mislukt", {
+                                description: "De routing expression kon niet worden verwijderd.",
+                            })
+                        }
+                    }}
+                />
             </div>
         </div>
     )

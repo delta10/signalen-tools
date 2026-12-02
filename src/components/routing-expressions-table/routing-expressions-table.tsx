@@ -3,12 +3,19 @@ import type {RoutingExpressionsTableInstance} from "@/components/routing-express
 import {Button} from "@/components/ui/button.tsx";
 import {IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight} from "@tabler/icons-react";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
+import {useRef, useState} from "react";
+import {RoutingExpressionDetailDialog} from "@/components/expressions/expression-detail-dialog.tsx";
+import type {RoutingExpressionTableRow} from "@/types/view-models/table.ts";
 
 type RoutingExpressionsTableProps = {
     table: RoutingExpressionsTableInstance
+    onEdit: (expression: RoutingExpressionTableRow) => void
+    onDelete: (expression: RoutingExpressionTableRow) => void
 }
 
-export function RoutingExpressionsTable({table}: RoutingExpressionsTableProps) {
+export function RoutingExpressionsTable({table, onEdit, onDelete}: RoutingExpressionsTableProps) {
+    const [selectedExpression, setSelectedExpression] = useState<RoutingExpressionTableRow | null>(null)
+    const selectedRowRef = useRef<HTMLTableRowElement | null>(null)
     const rows = table.getRowModel().rows
 
     const { pageIndex, pageSize } = table.state.pagination
@@ -48,7 +55,22 @@ export function RoutingExpressionsTable({table}: RoutingExpressionsTableProps) {
                 </TableHeader>
                 <TableBody>
                     {rows.map((row) => (
-                        <TableRow key={row.id}>
+                        <TableRow
+                            key={row.id}
+                            onClick={(event) => {
+                                selectedRowRef.current = event.currentTarget
+                                setSelectedExpression(row.original)
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault()
+                                    selectedRowRef.current = event.currentTarget
+                                    setSelectedExpression(row.original)
+                                }
+                            }}
+                            tabIndex={0}
+                            className="cursor-pointer hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+                        >
                             {row.getVisibleCells().map((cell) => (
                                 <TableCell key={cell.id}>
                                     <table.FlexRender cell={cell} />
@@ -58,6 +80,18 @@ export function RoutingExpressionsTable({table}: RoutingExpressionsTableProps) {
                     ))}
                 </TableBody>
             </Table>
+            <RoutingExpressionDetailDialog
+                expression={selectedExpression}
+                onClose={() => setSelectedExpression(null)}
+                onEdit={(expression) => {
+                    onEdit(expression)
+                }}
+                onDelete={(expression) => {
+                    onDelete(expression)
+                    setSelectedExpression(null)
+                }}
+                onRestoreFocus={() => selectedRowRef.current?.focus()}
+            />
             <div className="flex items-center justify-between gap-4 mt-4">
                 <div className="flex items-center gap-2">
                     <span className="text-sm text-muted-foreground">

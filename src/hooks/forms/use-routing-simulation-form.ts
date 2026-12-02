@@ -4,8 +4,7 @@ import {useForm} from "@tanstack/react-form";
 const defaultValues: RoutingSimulationFormData = {
     category: "",
     area: "",
-    question: "",
-    answer: ""
+    answers: {}
 }
 
 export function useRoutingSimulationForm() {
