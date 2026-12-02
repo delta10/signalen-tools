@@ -18,6 +18,7 @@ import { Route as RoutingExpressionsIndexRouteImport } from './routes/routing-ex
 import { Route as RoutingExpressionsCreateRouteImport } from './routes/routing-expressions.create'
 import { Route as RoutingExpressionsSimulateRouteImport } from './routes/routing-expressions.simulate'
 import { Route as QuestionsQuestionIdEditRouteImport } from './routes/questions.$questionId.edit'
+import { Route as RoutingExpressionsExpressionIdEditRouteImport } from './routes/routing-expressions.$expressionId.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,6 +67,12 @@ const QuestionsQuestionIdEditRoute = QuestionsQuestionIdEditRouteImport.update({
   path: '/$questionId/edit',
   getParentRoute: () => QuestionsRoute,
 } as any)
+const RoutingExpressionsExpressionIdEditRoute =
+  RoutingExpressionsExpressionIdEditRouteImport.update({
+    id: '/$expressionId/edit',
+    path: '/$expressionId/edit',
+    getParentRoute: () => RoutingExpressionsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -77,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/questions/': typeof QuestionsIndexRoute
   '/routing-expressions/': typeof RoutingExpressionsIndexRoute
   '/questions/$questionId/edit': typeof QuestionsQuestionIdEditRoute
+  '/routing-expressions/$expressionId/edit': typeof RoutingExpressionsExpressionIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +94,7 @@ export interface FileRoutesByTo {
   '/questions': typeof QuestionsIndexRoute
   '/routing-expressions': typeof RoutingExpressionsIndexRoute
   '/questions/$questionId/edit': typeof QuestionsQuestionIdEditRoute
+  '/routing-expressions/$expressionId/edit': typeof RoutingExpressionsExpressionIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +107,7 @@ export interface FileRoutesById {
   '/questions/': typeof QuestionsIndexRoute
   '/routing-expressions/': typeof RoutingExpressionsIndexRoute
   '/questions/$questionId/edit': typeof QuestionsQuestionIdEditRoute
+  '/routing-expressions/$expressionId/edit': typeof RoutingExpressionsExpressionIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/questions/'
     | '/routing-expressions/'
     | '/questions/$questionId/edit'
+    | '/routing-expressions/$expressionId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/questions'
     | '/routing-expressions'
     | '/questions/$questionId/edit'
+    | '/routing-expressions/$expressionId/edit'
   id:
     | '__root__'
     | '/'
@@ -131,6 +143,7 @@ export interface FileRouteTypes {
     | '/questions/'
     | '/routing-expressions/'
     | '/questions/$questionId/edit'
+    | '/routing-expressions/$expressionId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuestionsQuestionIdEditRouteImport
       parentRoute: typeof QuestionsRoute
     }
+    '/routing-expressions/$expressionId/edit': {
+      id: '/routing-expressions/$expressionId/edit'
+      path: '/$expressionId/edit'
+      fullPath: '/routing-expressions/$expressionId/edit'
+      preLoaderRoute: typeof RoutingExpressionsExpressionIdEditRouteImport
+      parentRoute: typeof RoutingExpressionsRoute
+    }
   }
 }
 
@@ -227,12 +247,15 @@ interface RoutingExpressionsRouteChildren {
   RoutingExpressionsCreateRoute: typeof RoutingExpressionsCreateRoute
   RoutingExpressionsSimulateRoute: typeof RoutingExpressionsSimulateRoute
   RoutingExpressionsIndexRoute: typeof RoutingExpressionsIndexRoute
+  RoutingExpressionsExpressionIdEditRoute: typeof RoutingExpressionsExpressionIdEditRoute
 }
 
 const RoutingExpressionsRouteChildren: RoutingExpressionsRouteChildren = {
   RoutingExpressionsCreateRoute: RoutingExpressionsCreateRoute,
   RoutingExpressionsSimulateRoute: RoutingExpressionsSimulateRoute,
   RoutingExpressionsIndexRoute: RoutingExpressionsIndexRoute,
+  RoutingExpressionsExpressionIdEditRoute:
+    RoutingExpressionsExpressionIdEditRoute,
 }
 
 const RoutingExpressionsRouteWithChildren =

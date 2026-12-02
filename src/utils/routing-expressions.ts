@@ -56,14 +56,17 @@ export function getExpressionAreas(expression: Expression): RoutingArea[] {
 }
 
 /* Convert area codes to readable area names */
-export function getExpressionAreaNames(expression: Expression, areas: Area[]): string[] {
+export function getExpressionAreaNames(expression: Expression, areas: Area[],): string[] {
     const routingAreas = getExpressionAreas(expression)
 
     return routingAreas.map((routingArea) => {
         const area = areas.find(
             (area) =>
-                area.code === routingArea.code ||
-                area.name === routingArea.code
+                area.type.code === routingArea.type &&
+                (
+                    area.code === routingArea.code ||
+                    area.name === routingArea.code
+                )
         )
 
         return area?.name ?? routingArea.code

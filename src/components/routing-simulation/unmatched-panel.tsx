@@ -56,16 +56,8 @@ export function UnmatchedPanel({ results }: UnmatchedPanelProps) {
                                 </span>
                             </div>
 
-                            <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                                <span>
-                                    Categorie: {result.checks.category ? "✓" : "✕"}
-                                </span>
-                                <span>
-                                    Gebied: {result.checks.area ? "✓" : "✕"}
-                                </span>
-                                <span>
-                                    Vraag/antwoord: {result.checks.questionAnswer ? "✓" : "✕"}
-                                </span>
+                            <div className="mt-2 text-xs text-muted-foreground">
+                                Komt niet overeen met deze melding
                             </div>
                         </div>
                     ))}

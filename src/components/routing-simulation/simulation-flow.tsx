@@ -35,8 +35,7 @@ export function RoutingSimulationFlow({results, report, selectedRoutingExpressio
             title: "Jouw melding",
             category: report.category,
             area: report.area,
-            question: report.question,
-            answer: report.answer,
+            answers: report.answers,
         },
     }
 
