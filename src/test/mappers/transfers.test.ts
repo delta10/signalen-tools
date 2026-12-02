@@ -62,6 +62,7 @@ describe("mapTransfersToDomain", () => {
                 routing: {
                     department: departments[0],
                     order: 10,
+                    user: null,
                 },
             },
         ])

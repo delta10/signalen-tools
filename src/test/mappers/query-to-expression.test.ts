@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest"
+import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
+import {
+    categoryRuleFixture,
+    areaRuleFixture,
+    referenceDataFixture,
+    createQuery,
+    questionRuleFixture,
+} from "@/test/fixtures/routing-query"
+
+describe("mapRoutingQueryToCode", () => {
+    it("maps multiple categories using OR", () => {
+        const query = createQuery([
+            {
+                ...categoryRuleFixture,
+                value: {
+                    categories: [
+                        { category: "1", question: "", answer: "" },
+                        { category: "2", question: "", answer: "" },
+                    ],
+                },
+            },
+        ])
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe('((sub == "Afvalbak" or sub == "Bank"))')
+    })
+
+    it("combines an additional question with its category using AND", () => {
+        const query = createQuery([
+            {
+                ...categoryRuleFixture,
+                value: {
+                    categories: [
+                        {
+                            category: "1",
+                            question: "Afvalbak_type_melding",
+                            answer: "1",
+                        },
+                    ],
+                },
+            },
+        ])
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe(
+                '(((sub == "Afvalbak" and Afvalbak_type_melding == "1")))'
+            )
+    })
+
+    it("maps multiple areas using OR", () => {
+        const query = createQuery([
+            {
+                ...areaRuleFixture,
+                value: [
+                    { type: "district", code: "WK199101" },
+                    { type: "district", code: "WK199102" },
+                ]
+            }
+        ])
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe(
+                '((location in areas."district"."WK199101" or location in areas."district"."WK199102"))'
+            )
+    })
+
+    it("preserves nested AND/OR group logic", () => {
+        const query = createQuery([
+            createQuery([
+                categoryRuleFixture,
+                areaRuleFixture,
+            ], "and"),
+            createQuery([
+                categoryRuleFixture,
+                areaRuleFixture,
+            ], "or"),
+        ], "or")
+
+        const result = mapRoutingQueryToCode(query, referenceDataFixture)
+
+        expect(result).toBe(
+            '(((sub == "Afvalbak") and (location in areas."district"."WK199101")) or ((sub == "Afvalbak") or (location in areas."district"."WK199101")))'
+        )
+    })
+
+    it("rejects an unknown category instead of generating invalid code", () => {
+        const query = createQuery([
+            {
+                ...categoryRuleFixture,
+                value: {
+                    categories: [
+                        { category: "999", question: "", answer: "" },
+                    ],
+                },
+            },
+        ])
+
+        expect(() =>
+            mapRoutingQueryToCode(query, referenceDataFixture)
+        ).toThrow("Unknown category: 999")
+    })
+
+    it("maps a standalone additional question", () => {
+        const query = createQuery([questionRuleFixture])
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe('(Vraag_A == "1")')
+    })
+
+    it("combines a category with a standalone question", () => {
+        const query = createQuery([
+            categoryRuleFixture,
+            questionRuleFixture,
+        ], "and")
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe('((sub == "Afvalbak") and Vraag_A == "1")')
+    })
+
+    it.each(["and", "or"] as const)(
+        "combines multiple standalone questions using %s",
+        (combinator) => {
+            const query = createQuery([
+                questionRuleFixture,
+                {
+                    ...questionRuleFixture,
+                    value: {
+                        question: "Vraag_B",
+                        answer: "2",
+                    },
+                },
+            ], combinator)
+
+            expect(mapRoutingQueryToCode(query, referenceDataFixture))
+                .toBe(`(Vraag_A == "1" ${combinator} Vraag_B == "2")`)
+        }
+    )
+
+    it("preserves nested groups containing standalone questions", () => {
+        const query = createQuery([
+            categoryRuleFixture,
+            createQuery([
+                questionRuleFixture,
+                {
+                    ...questionRuleFixture,
+                    value: {
+                        question: "Vraag_B",
+                        answer: "2",
+                    },
+                },
+            ], "or"),
+        ], "and")
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe('((sub == "Afvalbak") and (Vraag_A == "1" or Vraag_B == "2"))')
+    })
+
+    it("rejects a standalone question without a selected question", () => {
+        const query = createQuery([
+            {
+                ...questionRuleFixture,
+                value: {
+                    question: "",
+                    answer: "",
+                },
+            },
+        ])
+
+        expect(() =>
+            mapRoutingQueryToCode(query, referenceDataFixture)
+        ).toThrow("No question selected")
+    })
+
+    it("rejects a standalone question without an answer", () => {
+        const query = createQuery([
+            {
+                ...questionRuleFixture,
+                value: {
+                    question: "Vraag_A",
+                    answer: "",
+                },
+            },
+        ])
+
+        expect(() =>
+            mapRoutingQueryToCode(query, referenceDataFixture)
+        ).toThrow("No answer selected")
+    })
+})

@@ -1,111 +1,100 @@
 import { useForm } from "@tanstack/react-form"
-import type { RoutingExpressionFormData } from "@/types/forms/create-expression.ts"
-import {useNavigate} from "@tanstack/react-router";
-import {useQuery} from "@tanstack/react-query";
-import {toast} from "sonner";
-import {validateManualExpression} from "@/utils/validate-manual-expression.ts";
+import { useNavigate } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
 import { useRef } from "react"
-import {useExpressionActions} from "@/hooks/import-export/use-expressions.ts"
-import {getDepartments} from "@/services/departments.tsx";
-import {mapCreateExpressionFormToDomain} from "@/mappers/create-expression.ts";
-import {getCategories} from "@/services/categories.tsx";
-import {expressionRepository} from "@/repositories/expression-repository.ts";
+import type { RuleGroupType } from "react-querybuilder"
+import { toast } from "sonner"
+import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
+import type { Expression } from "@/types/domain/routing"
+import { useExpressionActions } from "@/hooks/import-export/use-expressions"
+import { getDepartments } from "@/services/departments"
+import { getCategories } from "@/services/categories"
+import { expressionRepository } from "@/repositories/expression-repository"
+import { validateRoutingQuery } from "@/utils/validate-routing-query"
+import { validateManualExpression } from "@/utils/validate-manual-expression"
+import { mapCreateExpressionFormToDomain } from "@/mappers/create-expression"
 
-export type SaveAction =
-    | "save"
-    | "save-and-test"
-    | "save-and-new"
-    | "save-and-duplicate"
+type UseRoutingExpressionFormOptions = {
+    initialValues?: RoutingExpressionFormData
+    expression?: Expression
+}
+
+export type SaveAction = "save" | "save-and-test" | "save-and-new" | "save-and-duplicate"
 
 const defaultValues: RoutingExpressionFormData = {
     name: "",
     order: 0,
     isActive: true,
     department: "",
-    conditionGroups: [],
-    conditionOperator: "AND",
+    user: "",
     inputMode: "visual",
     manualCode: "",
-    user: "",
+    conditions: { combinator: "and", rules: [] },
 }
 
-export function useRoutingExpressionForm() {
+export function useRoutingExpressionForm({initialValues, expression}: UseRoutingExpressionFormOptions = {}) {
     const navigate = useNavigate()
     const saveActionRef = useRef<SaveAction>("save")
-    const { add } = useExpressionActions()
-
-    const { data: departments = [] } = useQuery({
-        queryKey: ["departments"],
-        queryFn: getDepartments,
-    })
-
-    const { data: categories = [] } = useQuery({
-        queryKey: ["categories"],
-        queryFn: getCategories,
-    })
+    const { add, update } = useExpressionActions()
+    const { data: departments } = useQuery({ queryKey: ["departments"], queryFn: getDepartments })
+    const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: getCategories })
 
     const form = useForm({
-        defaultValues,
+        defaultValues: initialValues ?? defaultValues,
         onSubmit: async ({ value }) => {
+            if (!departments || !categories) {
+                toast.error("De benodigde gegevens zijn niet geladen.")
+                return
+            }
+            if (!value.name.trim() || !value.department) return
+
             if (value.inputMode === "manual") {
                 const error = validateManualExpression(value.manualCode)
-
                 if (error) {
                     toast.error(error)
                     return
                 }
+            } else if (validateRoutingQuery(value.conditions as RuleGroupType, { categories }).length > 0) {
+                return
             }
 
             try {
-                if (expressionRepository.existsByName(value.name)) {
-                    throw new Error(
-                        "Er bestaat al een Routing Expression met deze naam."
-                    )
+                if (expressionRepository.existsByName(value.name, expression?.id)) {
+                    throw new Error("Er bestaat al een Routing Expression met deze naam.")
                 }
-
-                const newExpression = mapCreateExpressionFormToDomain(
-                    value,
-                    departments,
-                    categories
-                )
-                add(newExpression)
-
-                toast.success("Routing Expression succesvol toegevoegd")
+                const savedExpression = mapCreateExpressionFormToDomain(value, departments, categories, expression)
+                if (expression) {
+                    update(savedExpression)
+                    toast.success("Routeringsregel succesvol aangepast")
+                } else {
+                    add(savedExpression)
+                    toast.success("Routeringsregel succesvol toegevoegd")
+                }
 
                 const action = saveActionRef.current
                 saveActionRef.current = "save"
-
-                switch (action) {
-                    case "save-and-test":
-                        await navigate({ to: "/routing-expressions/simulate" })
-                        break
-                    case "save-and-new":
-                        form.reset()
-                        break
-                    case "save-and-duplicate":
-                        form.setFieldValue("name", "")
-                        break
-                    default:
-                        await navigate({ to: "/routing-expressions" })
+                if (action === "save-and-test") {
+                    await navigate({ to: "/routing-expressions/simulate" })
+                } else if (action === "save-and-new") {
+                    form.reset()
+                } else if (action === "save-and-duplicate") {
+                    form.setFieldValue("name", "")
+                } else {
+                    await navigate({ to: "/routing-expressions" })
                 }
             } catch (error) {
-                toast.error(
-                    error instanceof Error
-                        ? error.message
-                        : "Routing Expression kon niet worden toegevoegd."
-                )
+                toast.error(error instanceof Error ? error.message : "De routeringsregel kon niet worden opgeslagen.")
             }
         },
     })
+
     const submitWithAction = (action: SaveAction) => {
         if (form.state.isSubmitting) return
-
         saveActionRef.current = action
         return form.handleSubmit()
     }
 
-    return {form, submitWithAction}
+    return { form, submitWithAction }
 }
 
-export type RoutingExpressionForm =
-    ReturnType<typeof useRoutingExpressionForm>["form"]
+export type RoutingExpressionForm = ReturnType<typeof useRoutingExpressionForm>["form"]

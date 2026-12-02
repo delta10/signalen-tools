@@ -1,12 +1,14 @@
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
 import type { Expression } from "@/types/domain/routing"
 import type {Category, Department} from "@/types/domain/reference-data"
-import { convertConditionGroupToExpression } from "@/mappers/form-to-transfer.ts"
+import type { RuleGroupType } from "react-querybuilder"
+import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
 
 export function mapCreateExpressionFormToDomain(
     values: RoutingExpressionFormData,
     departments: Department[],
-    categories: Category[]
+    categories: Category[],
+    expression?: Expression,
 ): Expression {
     const department = departments.find(
         (department) => department.code === values.department
@@ -16,19 +18,15 @@ export function mapCreateExpressionFormToDomain(
         throw new Error("De geselecteerde afdeling is niet gevonden.")
     }
 
-    const code = values.inputMode === "manual" ? values.manualCode.trim() : values.conditionGroups
-        .map((group) =>
-            convertConditionGroupToExpression(group, categories)
-        )
-        .filter(Boolean)
-        .map((condition) => `(${condition})`)
-        .join(values.conditionOperator === "AND" ? " and " : " or ")
+    const code = values.inputMode === "manual"
+        ? values.manualCode.trim()
+        : mapRoutingQueryToCode(values.conditions as RuleGroupType, { categories })
 
     return {
-        id: crypto.randomUUID(),
-        name: values.name,
+        id: expression?.id ?? crypto.randomUUID(),
+        name: values.name.trim(),
         code,
-        type: "routing",
+        type: expression?.type ?? "routing",
         isActive: values.isActive,
         routing: {
             department,
