@@ -91,13 +91,18 @@ export function getExpressionsAffectedByAnswerChanges(
         }
     )
 
-    const affectedExpressions = changedAnswers.flatMap(answer =>
-        getExpressionsUsingQuestion(
+    const affectedExpressions = changedAnswers.flatMap(answer => [
+        ...getExpressionsUsingQuestion(
             originalQuestion.key,
             expressions,
             answer.value
-        )
-    )
+        ),
+        ...getExpressionsUsingQuestion(
+            originalQuestion.key,
+            expressions,
+            answer.label
+        ),
+    ])
 
     return [...new Map(
         affectedExpressions.map(expression => [
@@ -195,7 +200,9 @@ export function validateQuestionReferences(expressions: Expression[], questions:
             }
 
             const answerExists = question.answers.some(
-                answer => answer.value === reference.value
+                answer =>
+                    answer.label === reference.value ||
+                    answer.value === reference.value
             )
 
             if (!answerExists) {
@@ -208,4 +215,20 @@ export function validateQuestionReferences(expressions: Expression[], questions:
     }
 
     return [...warnings]
+}
+
+export function getQuestionAnswerLabel(questions: Question[], questionKey: string, answerValue: string): string {
+    const question = questions.find(q => q.key === questionKey)
+
+    return question?.answers.find(
+        answer => answer.value === answerValue
+    )?.label ?? answerValue
+}
+
+export function getQuestionAnswerValue(questions: Question[], questionKey: string, answerLabel: string): string {
+    const question = questions.find(q => q.key === questionKey)
+
+    return question?.answers.find(
+        answer => answer.label === answerLabel
+    )?.value ?? answerLabel
 }

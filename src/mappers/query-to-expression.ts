@@ -1,9 +1,11 @@
 import type { RuleGroupType, RuleType } from "react-querybuilder"
-import type { Category } from "@/types/domain/reference-data"
+import type {Category, Question} from "@/types/domain/reference-data"
 import type {CategoryRuleValue, QuestionRuleValue} from "@/types/forms/create-expression"
+import {getQuestionAnswerLabel} from "@/utils/questions.ts";
 
 type ReferenceData = {
     categories: Category[]
+    questions: Question[]
 }
 
 export function mapRoutingQueryToCode(query: RuleGroupType, data: ReferenceData,): string {
@@ -33,20 +35,20 @@ function mapGroupToCode(group: RuleGroupType, data: ReferenceData): string {
 function mapRuleToCode(rule: RuleType, data: ReferenceData): string {
     switch (rule.field) {
         case "category":
-            return mapCategoryRuleToCode(rule.value, data.categories)
+            return mapCategoryRuleToCode(rule.value, data.categories, data.questions)
 
         case "area":
             return mapAreaRuleToCode(rule.value)
 
         case "question":
-            return mapQuestionRuleToCode(rule.value)
+            return mapQuestionRuleToCode(rule.value, data.questions)
 
         default:
             throw new Error(`Unsupported field: ${rule.field}`)
     }
 }
 
-function mapCategoryRuleToCode(value: unknown, categories: Category[],): string {
+function mapCategoryRuleToCode(value: unknown, categories: Category[], questions: Question[]): string {
     const categoryValue = value as CategoryRuleValue
 
     if (!Array.isArray(categoryValue?.categories) ||
@@ -70,7 +72,9 @@ function mapCategoryRuleToCode(value: unknown, categories: Category[],): string 
                 throw new Error(`Incomplete question condition for ${category.name}`)
             }
 
-            return `${question.question} == ${JSON.stringify(question.answer)}`
+            const label = getQuestionAnswerLabel(questions, question.question, question.answer)
+
+            return `${question.question} == ${JSON.stringify(label)}`
         })
 
         if (questionCodes.length === 0) {
@@ -105,7 +109,7 @@ function mapAreaRuleToCode(value: unknown): string {
     return `(${conditions.join(" or ")})`
 }
 
-function mapQuestionRuleToCode(value: unknown): string {
+function mapQuestionRuleToCode(value: unknown, questions: Question[]): string {
     const questionValue = value as QuestionRuleValue
 
     if (!questionValue?.question) {
@@ -116,5 +120,11 @@ function mapQuestionRuleToCode(value: unknown): string {
         throw new Error("No answer selected")
     }
 
-    return `${questionValue.question} == ${JSON.stringify(questionValue.answer)}`
+    const label = getQuestionAnswerLabel(
+        questions,
+        questionValue.question,
+        questionValue.answer
+    )
+
+    return `${questionValue.question} == ${JSON.stringify(label)}`
 }

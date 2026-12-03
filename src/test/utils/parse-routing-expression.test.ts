@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest"
 import { parseRoutingExpression } from "@/utils/parse-routing-expression"
 import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
 import {categories} from "@/test/fixtures/parse-routing-expression.ts";
+import {questionsFixture} from "@/test/fixtures/routing-query.ts";
 
 /* Verify that parsing and serializing preserve expression behavior */
 function roundTrip(code: string) {
-    const parsed = parseRoutingExpression(code, categories)
-    const reconstructed = mapRoutingQueryToCode(parsed, { categories })
+    const parsed = parseRoutingExpression(
+        code, categories, questionsFixture
+    )
+
+    const reconstructed = mapRoutingQueryToCode(parsed, {
+        categories,
+        questions: questionsFixture,
+    })
 
     return { parsed, reconstructed }
 }
@@ -16,7 +23,8 @@ describe("parseRoutingExpression", () => {
         it("parses a single category", () => {
             const result = parseRoutingExpression(
                 'sub == "Bank"',
-                categories
+                categories,
+                questionsFixture
             )
 
             expect(result).toMatchObject({
@@ -36,7 +44,8 @@ describe("parseRoutingExpression", () => {
         it("parses a single area", () => {
             const result = parseRoutingExpression(
                 'location in areas."district"."WK01"',
-                categories
+                categories,
+                questionsFixture
             )
 
             expect(result.rules[0]).toMatchObject({
@@ -49,8 +58,9 @@ describe("parseRoutingExpression", () => {
 
         it("parses a category with an additional question", () => {
             const result = parseRoutingExpression(
-                '(sub == "Bank" and Testvraag == "1")',
-                categories
+                '(sub == "Bank" and Testvraag == "Ja")',
+                categories,
+                questionsFixture
             )
 
             expect(result.rules[0]).toMatchObject({
@@ -67,7 +77,7 @@ describe("parseRoutingExpression", () => {
         })
 
         it("parses and serializes a standalone question", () => {
-            const { parsed, reconstructed } = roundTrip('Testvraag == "1"')
+            const { parsed, reconstructed } = roundTrip('Testvraag == "Ja"')
 
             expect(parsed.rules[0]).toMatchObject({
                 field: "question",
@@ -78,7 +88,7 @@ describe("parseRoutingExpression", () => {
                 },
             })
 
-            expect(reconstructed).toBe('(Testvraag == "1")')
+            expect(reconstructed).toBe('(Testvraag == "Ja")')
         })
     })
 
@@ -86,7 +96,8 @@ describe("parseRoutingExpression", () => {
         it("merges OR categories into one multiselect rule", () => {
             const result = parseRoutingExpression(
                 '(sub == "Bank" or sub == "Boom" or sub == "Afval")',
-                categories
+                categories,
+                questionsFixture
             )
 
             expect(result.rules).toHaveLength(1)
@@ -105,7 +116,8 @@ describe("parseRoutingExpression", () => {
         it("merges OR areas into one multiselect rule", () => {
             const result = parseRoutingExpression(
                 '(location in areas."district"."WK01" or location in areas."district"."WK02")',
-                categories
+                categories,
+                questionsFixture
             )
 
             expect(result.rules[0]).toMatchObject({
@@ -120,7 +132,8 @@ describe("parseRoutingExpression", () => {
         it("keeps AND categories as separate rules", () => {
             const result = parseRoutingExpression(
                 '(sub == "Bank" and sub == "Boom")',
-                categories
+                categories,
+                questionsFixture
             )
 
             expect(result.combinator).toBe("and")
@@ -130,7 +143,8 @@ describe("parseRoutingExpression", () => {
         it("keeps mixed OR conditions as a group", () => {
             const result = parseRoutingExpression(
                 '(sub == "Bank" or location in areas."district"."WK01")',
-                categories
+                categories,
+                questionsFixture
             )
 
             expect(result.combinator).toBe("or")
@@ -140,7 +154,7 @@ describe("parseRoutingExpression", () => {
         it.each(["and", "or"] as const)(
             "preserves standalone questions combined with %s",
             (combinator) => {
-                const code = `(Vraag_A == "1" ${combinator} Vraag_B == "2")`
+                const code = `(Vraag_A == "Ja" ${combinator} Vraag_B == "Nee")`
                 const { parsed, reconstructed } = roundTrip(code)
 
                 expect(parsed.combinator).toBe(combinator)
@@ -150,7 +164,7 @@ describe("parseRoutingExpression", () => {
         )
 
         it("preserves multiple questions within a category", () => {
-            const code = '(((sub == "Bank" and Vraag_A == "2" and Vraag_B == "1")))'
+            const code = '(((sub == "Bank" and Vraag_A == "Nee" and Vraag_B == "Ja")))'
 
             const { parsed, reconstructed } = roundTrip(code)
 
@@ -209,15 +223,15 @@ describe("parseRoutingExpression", () => {
 
             // The reconstructed expression must be parseable again
             expect(() =>
-                parseRoutingExpression(reconstructed, categories)
+                parseRoutingExpression(reconstructed, categories, questionsFixture)
             ).not.toThrow()
         })
 
         it("preserves questions within nested groups", () => {
             const code =
-                '((sub == "Bank" and Testvraag == "1") or (sub == "Boom" and AndereVraag == "2"))'
+                '((sub == "Bank" and Testvraag == "Ja") or (sub == "Boom" and AndereVraag == "Nee"))'
 
-            const result = parseRoutingExpression(code, categories)
+            const result = parseRoutingExpression(code, categories, questionsFixture)
 
             // Both category/question combinations become one multiselect
             expect(result.rules[0]).toMatchObject({
@@ -245,7 +259,7 @@ describe("parseRoutingExpression", () => {
     describe("Syntax validation", () => {
         it("rejects an empty expression", () => {
             expect(() =>
-                parseRoutingExpression("", categories)
+                parseRoutingExpression("", categories, questionsFixture)
             ).toThrow()
         })
 
@@ -253,7 +267,8 @@ describe("parseRoutingExpression", () => {
             expect(() =>
                 parseRoutingExpression(
                     '(sub == "Bank" and sub == "Boom"',
-                    categories
+                    categories,
+                    questionsFixture
                 )
             ).toThrow()
         })
@@ -262,7 +277,8 @@ describe("parseRoutingExpression", () => {
             expect(() =>
                 parseRoutingExpression(
                     'sub == "Onbekend"',
-                    categories
+                    categories,
+                    questionsFixture
                 )
             ).toThrow("Unknown category")
         })
@@ -271,7 +287,8 @@ describe("parseRoutingExpression", () => {
             expect(() =>
                 parseRoutingExpression(
                     'sub != "Bank"',
-                    categories
+                    categories,
+                    questionsFixture
                 )
             ).toThrow()
         })
@@ -280,7 +297,8 @@ describe("parseRoutingExpression", () => {
             expect(() =>
                 parseRoutingExpression(
                     'sub == "Bank" invalid',
-                    categories
+                    categories,
+                    questionsFixture
                 )
             ).toThrow()
         })

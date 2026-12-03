@@ -34,21 +34,6 @@ export function QuestionValueEditor({props, questions, categories}: QuestionValu
         label: answer.label,
     })) ?? []
 
-    const legacyAnswer = selectedQuestion?.answers.find(
-        (answer) => answer.label === value.answer
-    )
-
-    if (legacyAnswer && !answerOptions.some((answer) => answer.value === value.answer)) {
-        const index = answerOptions.findIndex(
-            (answer) => answer.value === legacyAnswer.value
-        )
-
-        answerOptions[index] = {
-            value: value.answer,
-            label: legacyAnswer.label,
-        }
-    }
-
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-2">

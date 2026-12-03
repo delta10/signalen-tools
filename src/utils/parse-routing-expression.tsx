@@ -1,6 +1,7 @@
 import type { RuleGroupType, RuleType } from "react-querybuilder"
-import type { Category } from "@/types/domain/reference-data"
+import type {Category, Question} from "@/types/domain/reference-data"
 import type {AreaCondition, CategoryRuleValue, QuestionRuleValue} from "@/types/forms/create-expression"
+import {getQuestionAnswerValue} from "@/utils/questions.ts";
 
 type Atom = {
     type: "atom"
@@ -145,11 +146,7 @@ function parseTokens(tokens: Token[]): Node {
 }
 
 /* Convert an atom into a Query Builder rule */
-function mapAtom(
-    atom: Atom,
-    categories: Category[],
-    questions: Atom[] = []
-): RuleType {
+function mapAtom(atom: Atom, categories: Category[], referenceQuestions: Question[], questions: Atom[] = []): RuleType {
     if (atom.field === "area") {
         if (questions.length > 0) {
             throw new Error("Question cannot belong to an area")
@@ -174,7 +171,7 @@ function mapAtom(
     if (atom.field !== "sub") {
         const questionValue: QuestionRuleValue = {
             question: atom.field,
-            answer: atom.value,
+            answer: getQuestionAnswerValue(referenceQuestions, atom.field, atom.value)
         }
 
         return {
@@ -197,7 +194,7 @@ function mapAtom(
             category: String(category.id),
             questions: questions.map(question => ({
                 question: question.field,
-                answer: question.value,
+                answer: getQuestionAnswerValue(referenceQuestions, question.field, question.value)
             })),
         }],
     }
@@ -265,9 +262,9 @@ function flattenAndChildren(children: Node[]): Node[] {
 }
 
 /* Convert the logical tree into React Query Builder data */
-function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
+function mapNode(node: Node, categories: Category[], questions: Question[]): RuleGroupType | RuleType {
     if (node.type === "atom") {
-        return mapAtom(node, categories)
+        return mapAtom(node, categories, questions)
     }
 
     if (node.combinator === "and") {
@@ -293,7 +290,7 @@ function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
                     !questionAtoms.some(question => question === child)
             )
 
-            const categoryRule = mapAtom(category, categories, questionAtoms)
+            const categoryRule = mapAtom(category, categories, questions, questionAtoms)
 
             if (remainingChildren.length === 0) {
                 return categoryRule
@@ -303,16 +300,16 @@ function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
                 combinator: "and",
                 rules: [
                     categoryRule,
-                    ...remainingChildren.map((child) =>
-                        mapNode(child, categories)
-                    ),
-                ],
+                    ...remainingChildren.map(child =>
+                        mapNode(child, categories, questions)
+                    )
+                ]
             }
         }
     }
 
-    const rules = node.children.map((child) =>
-        mapNode(child, categories)
+    const rules = node.children.map(child =>
+        mapNode(child, categories, questions)
     )
 
     if (node.combinator === "or") {
@@ -328,7 +325,7 @@ function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
 }
 
 /* Public parser: expression code -> Query Builder */
-export function parseRoutingExpression(code: string, categories: Category[],): RuleGroupType {
+export function parseRoutingExpression(code: string, categories: Category[], questions: Question[]): RuleGroupType {
     const tokens = tokenize(code)
 
     if (tokens.length === 0) {
@@ -336,7 +333,7 @@ export function parseRoutingExpression(code: string, categories: Category[],): R
     }
 
     const tree = parseTokens(tokens)
-    const result = mapNode(tree, categories)
+    const result = mapNode(tree, categories, questions)
 
     return "rules" in result
         ? result

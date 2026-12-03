@@ -48,7 +48,7 @@ describe("mapRoutingQueryToCode", () => {
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
             .toBe(
-                '(((sub == "Afvalbak" and Afvalbak_type_melding == "1")))'
+                '(((sub == "Afvalbak" and Afvalbak_type_melding == "Ja")))'
             )
     })
 
@@ -59,8 +59,8 @@ describe("mapRoutingQueryToCode", () => {
                 value: [
                     { type: "district", code: "WK199101" },
                     { type: "district", code: "WK199102" },
-                ]
-            }
+                ],
+            },
         ])
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
@@ -109,7 +109,7 @@ describe("mapRoutingQueryToCode", () => {
         const query = createQuery([questionRuleFixture])
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('(Vraag_A == "1")')
+            .toBe('(Vraag_A == "Ja")')
     })
 
     it("combines a category with a standalone question", () => {
@@ -119,7 +119,7 @@ describe("mapRoutingQueryToCode", () => {
         ], "and")
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('((sub == "Afvalbak") and Vraag_A == "1")')
+            .toBe('((sub == "Afvalbak") and Vraag_A == "Ja")')
     })
 
     it.each(["and", "or"] as const)(
@@ -137,7 +137,7 @@ describe("mapRoutingQueryToCode", () => {
             ], combinator)
 
             expect(mapRoutingQueryToCode(query, referenceDataFixture))
-                .toBe(`(Vraag_A == "1" ${combinator} Vraag_B == "2")`)
+                .toBe(`(Vraag_A == "Ja" ${combinator} Vraag_B == "Nee")`)
         }
     )
 
@@ -157,7 +157,7 @@ describe("mapRoutingQueryToCode", () => {
         ], "and")
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('((sub == "Afvalbak") and (Vraag_A == "1" or Vraag_B == "2"))')
+            .toBe('((sub == "Afvalbak") and (Vraag_A == "Ja" or Vraag_B == "Nee"))')
     })
 
     it("rejects a standalone question without a selected question", () => {
@@ -207,6 +207,6 @@ describe("mapRoutingQueryToCode", () => {
         }])
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('(((sub == "Afvalbak" and Vraag_A == "2" and Vraag_B == "1")))')
+            .toBe('(((sub == "Afvalbak" and Vraag_A == "Nee" and Vraag_B == "Ja")))')
     })
 })

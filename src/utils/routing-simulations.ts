@@ -1,4 +1,4 @@
-import type { Category } from "@/types/domain/reference-data"
+import type {Category, Question} from "@/types/domain/reference-data"
 import type { Expression } from "@/types/domain/routing"
 import type {RoutingSimulationData, SimulationResult,} from "@/types/routing-simulations"
 import { evaluateRoutingExpression } from "@/utils/evaluate-routing-expression"
@@ -8,6 +8,7 @@ export function simulateRouting(
     simulationData: RoutingSimulationData,
     expressions: Expression[],
     categories: Category[],
+    questions: Question[],
 ): SimulationResult[] {
     return expressions
         .filter(
@@ -24,6 +25,7 @@ export function simulateRouting(
                     {
                         simulation: simulationData,
                         categories,
+                        questions,
                     }
                 )
             } catch (error) {
@@ -44,11 +46,6 @@ export function simulateRouting(
 /* Select matching expression with highest priority (lowest order) */
 export function getSelectedRoutingExpression(results: SimulationResult[],): SimulationResult | null {
     const matches = results.filter((result) => result.matches)
-    console.table(matches.map(result => ({
-        name: result.expression.name,
-        order: result.order,
-        type: typeof result.order,
-    })))
 
     if (matches.length === 0) {
         return null

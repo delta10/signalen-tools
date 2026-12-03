@@ -161,11 +161,12 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                                 ),
                             }
 
-                                const results = simulateRouting(
-                                    value,
-                                    expressions,
-                                    categories,
-                                )
+                            const results = simulateRouting(
+                                value,
+                                expressions,
+                                categories,
+                                questions,
+                            )
 
                             const selectedRoutingExpression = getSelectedRoutingExpression(results)
                             onSimulationComplete(value, results, selectedRoutingExpression)
