@@ -15,7 +15,7 @@ export const categoryRuleFixture: RuleType = {
     operator: "=",
     value: {
         categories: [
-            { category: "1", question: "", answer: "" },
+            { category: "1", questions: [] },
         ],
     },
 }

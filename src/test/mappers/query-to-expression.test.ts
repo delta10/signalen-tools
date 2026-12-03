@@ -15,8 +15,8 @@ describe("mapRoutingQueryToCode", () => {
                 ...categoryRuleFixture,
                 value: {
                     categories: [
-                        { category: "1", question: "", answer: "" },
-                        { category: "2", question: "", answer: "" },
+                        { category: "1", questions: [] },
+                        { category: "2", questions: [] },
                     ],
                 },
             },
@@ -34,8 +34,12 @@ describe("mapRoutingQueryToCode", () => {
                     categories: [
                         {
                             category: "1",
-                            question: "Afvalbak_type_melding",
-                            answer: "1",
+                            questions: [
+                                {
+                                    question: "Afvalbak_type_melding",
+                                    answer: "1",
+                                },
+                            ],
                         },
                     ],
                 },
@@ -90,7 +94,7 @@ describe("mapRoutingQueryToCode", () => {
                 ...categoryRuleFixture,
                 value: {
                     categories: [
-                        { category: "999", question: "", answer: "" },
+                        { category: "999", questions: [] },
                     ],
                 },
             },
@@ -186,5 +190,23 @@ describe("mapRoutingQueryToCode", () => {
         expect(() =>
             mapRoutingQueryToCode(query, referenceDataFixture)
         ).toThrow("No answer selected")
+    })
+
+    it("combines multiple questions within a category using AND", () => {
+        const query = createQuery([{
+            ...categoryRuleFixture,
+            value: {
+                categories: [{
+                    category: "1",
+                    questions: [
+                        { question: "Vraag_A", answer: "2" },
+                        { question: "Vraag_B", answer: "1" },
+                    ],
+                }],
+            },
+        }])
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe('(((sub == "Afvalbak" and Vraag_A == "2" and Vraag_B == "1")))')
     })
 })

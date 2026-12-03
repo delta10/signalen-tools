@@ -26,8 +26,7 @@ describe("parseRoutingExpression", () => {
                     value: {
                         categories: [{
                             category: "1",
-                            question: "",
-                            answer: "",
+                            questions: [],
                         }],
                     },
                 }],
@@ -59,8 +58,9 @@ describe("parseRoutingExpression", () => {
                 value: {
                     categories: [{
                         category: "1",
-                        question: "Testvraag",
-                        answer: "1",
+                        questions: [
+                            { question: "Testvraag", answer: "1" },
+                        ],
                     }],
                 },
             })
@@ -148,6 +148,27 @@ describe("parseRoutingExpression", () => {
                 expect(reconstructed).toBe(code)
             }
         )
+
+        it("preserves multiple questions within a category", () => {
+            const code = '(((sub == "Bank" and Vraag_A == "2" and Vraag_B == "1")))'
+
+            const { parsed, reconstructed } = roundTrip(code)
+
+            expect(parsed.rules[0]).toMatchObject({
+                field: "category",
+                value: {
+                    categories: [{
+                        category: "1",
+                        questions: [
+                            { question: "Vraag_A", answer: "2" },
+                            { question: "Vraag_B", answer: "1" },
+                        ],
+                    }],
+                },
+            })
+
+            expect(reconstructed).toBe(code)
+        })
     })
 
     describe("Nested conditions", () => {
@@ -205,13 +226,15 @@ describe("parseRoutingExpression", () => {
                     categories: [
                         {
                             category: "1",
-                            question: "Testvraag",
-                            answer: "1",
+                            questions: [
+                                { question: "Testvraag", answer: "1" },
+                            ],
                         },
                         {
                             category: "2",
-                            question: "AndereVraag",
-                            answer: "2",
+                            questions: [
+                                { question: "AndereVraag", answer: "2" },
+                            ],
                         },
                     ],
                 },

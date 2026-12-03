@@ -145,9 +145,13 @@ function parseTokens(tokens: Token[]): Node {
 }
 
 /* Convert an atom into a Query Builder rule */
-function mapAtom(atom: Atom, categories: Category[], question?: Atom): RuleType {
+function mapAtom(
+    atom: Atom,
+    categories: Category[],
+    questions: Atom[] = []
+): RuleType {
     if (atom.field === "area") {
-        if (question) {
+        if (questions.length > 0) {
             throw new Error("Question cannot belong to an area")
         }
 
@@ -181,7 +185,7 @@ function mapAtom(atom: Atom, categories: Category[], question?: Atom): RuleType 
     }
 
     const category = categories.find(
-        (category) => category.name === atom.value
+        category => category.name === atom.value
     )
 
     if (!category) {
@@ -191,8 +195,10 @@ function mapAtom(atom: Atom, categories: Category[], question?: Atom): RuleType 
     const categoryValue: CategoryRuleValue = {
         categories: [{
             category: String(category.id),
-            question: question?.field ?? "",
-            answer: question?.value ?? "",
+            questions: questions.map(question => ({
+                question: question.field,
+                answer: question.value,
+            })),
         }],
     }
 
@@ -278,15 +284,16 @@ function mapNode(node: Node, categories: Category[]): RuleGroupType | RuleType {
                 !["sub", "area"].includes(child.field)
         )
 
-        if (categoryAtoms.length === 1 && questionAtoms.length === 1) {
+        if (categoryAtoms.length === 1 && questionAtoms.length > 0) {
             const category = categoryAtoms[0]
-            const question = questionAtoms[0]
 
             const remainingChildren = children.filter(
-                (child) => child !== category && child !== question
+                child =>
+                    child !== category &&
+                    !questionAtoms.some(question => question === child)
             )
 
-            const categoryRule = mapAtom(category, categories, question)
+            const categoryRule = mapAtom(category, categories, questionAtoms)
 
             if (remainingChildren.length === 0) {
                 return categoryRule

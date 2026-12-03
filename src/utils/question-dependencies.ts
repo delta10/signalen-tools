@@ -110,3 +110,63 @@ export function getQuestionsDependingOnQuestion(questionKey: string, questions: 
         )
     )
 }
+
+export function isQuestionAvailable(question: Question, questions: Question[], answers: Record<string, string>, visited = new Set<string>()): boolean {
+    if (visited.has(question.key)) {
+        return false
+    }
+
+    const nextVisited = new Set(visited).add(question.key)
+
+    return (question.dependencies ?? []).every(dependency => {
+        const parent = questions.find(
+            item => item.key === dependency.questionKey
+        )
+
+        const answer = answers[dependency.questionKey]
+
+        return (
+            parent !== undefined &&
+            answer !== undefined &&
+            dependency.answerValues.includes(answer) &&
+            isQuestionAvailable(parent, questions, answers, nextVisited)
+        )
+    })
+}
+
+export function getAvailableQuestions(questions: Question[], answers: Record<string, string>): Question[] {
+    return questions.filter(question =>
+        isQuestionAvailable(question, questions, answers)
+    )
+}
+
+export function filterAvailableAnswers(questions: Question[], answers: Record<string, string>): Record<string, string> {
+    const availableKeys = new Set(
+        getAvailableQuestions(questions, answers)
+            .map(question => question.key)
+    )
+
+    return Object.fromEntries(
+        Object.entries(answers).filter(([key]) =>
+            availableKeys.has(key)
+        )
+    )
+}
+
+export function getQuestionDependencyDescription(question: Question, questions: Question[]): string | undefined {
+    if (!question.dependencies?.length) {
+        return undefined
+    }
+
+    return question.dependencies.map(dependency => {
+        const parent = questions.find(
+            item => item.key === dependency.questionKey
+        )
+
+        const answers = dependency.answerValues.map(value =>
+            parent?.answers.find(answer => answer.value === value)?.label
+            ?? value
+        )
+
+        return `${parent?.label ?? dependency.questionKey}: ${answers.join(" of ")}`}).join(" en ")
+}

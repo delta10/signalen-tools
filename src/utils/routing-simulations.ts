@@ -44,6 +44,11 @@ export function simulateRouting(
 /* Select matching expression with highest priority (lowest order) */
 export function getSelectedRoutingExpression(results: SimulationResult[],): SimulationResult | null {
     const matches = results.filter((result) => result.matches)
+    console.table(matches.map(result => ({
+        name: result.expression.name,
+        order: result.order,
+        type: typeof result.order,
+    })))
 
     if (matches.length === 0) {
         return null

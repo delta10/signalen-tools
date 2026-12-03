@@ -1,8 +1,13 @@
 import { useState } from "react"
 import { ValueEditor, type ValueEditorProps } from "react-querybuilder"
-import { IconChevronDown, IconChevronRight, IconX } from "@tabler/icons-react"
+import {IconChevronDown, IconChevronRight, IconPlus, IconX} from "@tabler/icons-react"
 import type { Area, Category, Question } from "@/types/domain/reference-data"
-import type {AreaCondition, CategoryCondition, CategoryRuleValue,} from "@/types/forms/create-expression"
+import type {
+    AreaCondition,
+    CategoryCondition,
+    CategoryRuleValue,
+    QuestionRuleValue,
+} from "@/types/forms/create-expression"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -10,6 +15,7 @@ import { SearchableMultiSelect } from "@/components/expressions/create-nested-co
 import {Collapsible, CollapsibleContent, CollapsibleTrigger,} from "@/components/ui/collapsible"
 import { getQuestionsForCategories } from "@/utils/questions"
 import {QuestionValueEditor} from "@/components/expressions/create-nested-conditions/question-value-editor.tsx";
+import {getAvailableQuestions, getQuestionDependencyDescription} from "@/utils/question-dependencies.ts";
 
 type EditorContext = {
     categories: Category[]
@@ -54,9 +60,13 @@ function CategoryFields({props, categories, questions,}: {
             (item) => item.category && item.availableQuestions.length > 0
     )
 
-    const configuredCount = value.categories.filter(
-        (condition) => condition.question && condition.answer
-    ).length
+    const configuredCount = value.categories.reduce(
+        (count, condition) =>
+            count + condition.questions.filter(
+                question => question.question && question.answer
+            ).length,
+        0
+    )
 
     function updateCondition(updated: CategoryCondition) {
         props.handleOnChange({
@@ -88,8 +98,7 @@ function CategoryFields({props, categories, questions,}: {
                             categories: slugs.map((slug) =>
                                     value.categories.find((item) => item.category === slug) ?? {
                                         category: slug,
-                                        question: "",
-                                        answer: "",
+                                        questions: [],
                                     }
                             ),
                         })
@@ -138,9 +147,16 @@ function CategoryFields({props, categories, questions,}: {
                     <CollapsibleContent className="space-y-2 pt-3">
                         {availableCategories.map((item) => {
                             const { category, condition, availableQuestions } = item
-                            const selectedQuestion = availableQuestions.find(
-                                (q) => q.key === condition.question
+                            const answers = Object.fromEntries(
+                                condition.questions
+                                    .filter(question => question.question && question.answer)
+                                    .map(question => [question.question, question.answer])
                             )
+                            const selectableQuestions = getAvailableQuestions(availableQuestions, answers)
+
+                            function updateQuestions(questions: QuestionRuleValue[]) {
+                                updateCondition({...condition, questions})
+                            }
                             const isOpen = openCategory === condition.category
 
                             return (
@@ -160,9 +176,9 @@ function CategoryFields({props, categories, questions,}: {
                                             >
                                                 {category?.name}
                                                 <div className="flex items-center gap-2">
-                                                    {condition.question && condition.answer && (
+                                                    {condition.questions.some(q => q.question && q.answer) && (
                                                         <Badge variant="secondary">
-                                                            Ingesteld
+                                                            {condition.questions.filter(q => q.question && q.answer).length} ingesteld
                                                         </Badge>
                                                     )}
                                                     {isOpen
@@ -172,61 +188,131 @@ function CategoryFields({props, categories, questions,}: {
                                             </Button>
                                         </CollapsibleTrigger>
                                         <CollapsibleContent className="space-y-3 pt-3">
-                                            <div className="flex items-center gap-2">
-                                                <div className="min-w-0 flex-1">
-                                                    <SearchableSelect
-                                                        options={availableQuestions.map((q) => ({
-                                                            value: q.key,
-                                                            label: q.label,
-                                                            description: q.key,
-                                                        }))}
-                                                        value={condition.question}
-                                                        onChange={(question) =>
-                                                            updateCondition({
-                                                                ...condition,
-                                                                question,
-                                                                answer: "",
-                                                            })
-                                                        }
-                                                        placeholder="Selecteer aanvullende vraag"
-                                                        searchPlaceholder="Zoek vraag..."
-                                                        disabled={props.disabled}
-                                                    />
-                                                </div>
-                                                {condition.question && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        disabled={props.disabled}
-                                                        aria-label="Verwijder aanvullende vraag"
-                                                        onClick={() =>
-                                                            updateCondition({
-                                                                ...condition,
-                                                                question: "",
-                                                                answer: "",
-                                                            })
-                                                        }
-                                                    >
-                                                        <IconX size={16} />
-                                                    </Button>
-                                                )}
-                                            </div>
-                                            {selectedQuestion && (
-                                                <SearchableSelect
-                                                    options={selectedQuestion.answers.map((answer) => ({
-                                                        value: answer.value,
-                                                        label: answer.label,
-                                                    }))}
-                                                    value={condition.answer}
-                                                    onChange={(answer) =>
-                                                        updateCondition({ ...condition, answer })
-                                                    }
-                                                    placeholder="Selecteer antwoord"
-                                                    searchPlaceholder="Zoek antwoord..."
-                                                    disabled={props.disabled}
-                                                />
-                                            )}
+                                            {condition.questions.map((question, index) => {
+                                                const selectedQuestion = availableQuestions.find(
+                                                    q => q.key === question.question
+                                                )
+                                                const isUnavailableFollowUp =
+                                                    !!selectedQuestion?.dependencies?.length &&
+                                                    !selectableQuestions.some(
+                                                        q => q.key === question.question
+                                                    )
+
+                                                const options = availableQuestions.filter(q =>
+                                                    q.key === question.question ||
+                                                    (
+                                                        selectableQuestions.some(item => item.key === q.key) &&
+                                                        !condition.questions.some(item => item.question === q.key)
+                                                    )
+                                                )
+
+                                                return (
+                                                    <div key={index} className="space-y-3 rounded-md border p-3">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="min-w-0 flex-1">
+                                                                <SearchableSelect
+                                                                    options={options.map(q => ({
+                                                                        value: q.key,
+                                                                        label: q.label,
+                                                                        searchTerms: q.key,
+                                                                        description: q.dependencies?.length
+                                                                            ? "Vervolgvraag"
+                                                                            : undefined
+                                                                    }))}
+                                                                    value={question.question}
+                                                                    onChange={value =>
+                                                                        updateQuestions(
+                                                                            condition.questions.map((item, i) =>
+                                                                                i === index
+                                                                                    ? { question: value, answer: "" }
+                                                                                    : item
+                                                                            )
+                                                                        )
+                                                                    }
+                                                                    placeholder="Selecteer aanvullende vraag"
+                                                                    searchPlaceholder="Zoek vraag..."
+                                                                    disabled={props.disabled}
+                                                                />
+                                                            </div>
+
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                disabled={props.disabled}
+                                                                onClick={() =>
+                                                                    updateQuestions(
+                                                                        condition.questions.filter((_, i) => i !== index)
+                                                                    )
+                                                                }
+                                                            >
+                                                                <IconX size={16} />
+                                                            </Button>
+                                                        </div>
+
+                                                        {selectedQuestion && (
+                                                            <>
+                                                                {!!selectedQuestion.dependencies?.length && (
+                                                                    <p className="text-sm text-muted-foreground">
+                                                                        Vervolgvraag bij:{" "}
+                                                                        {getQuestionDependencyDescription(
+                                                                            selectedQuestion,
+                                                                            questions
+                                                                        )}
+                                                                    </p>
+                                                                )}
+                                                                {isUnavailableFollowUp && (
+                                                                    <p className="text-sm text-amber-600">
+                                                                        De voorwaarde voor deze vervolgvraag is niet meer ingesteld!
+                                                                    </p>
+                                                                )}
+
+                                                                <SearchableSelect
+                                                                    options={selectedQuestion.answers.map(answer => ({
+                                                                        value: answer.value,
+                                                                        label: answer.label,
+                                                                    }))}
+                                                                    value={question.answer}
+                                                                    onChange={answer =>
+                                                                        updateQuestions(
+                                                                            condition.questions.map((item, i) =>
+                                                                                i === index
+                                                                                    ? { ...item, answer }
+                                                                                    : item
+                                                                            )
+                                                                        )
+                                                                    }
+                                                                    placeholder="Selecteer antwoord"
+                                                                    searchPlaceholder="Zoek antwoord..."
+                                                                    disabled={props.disabled}
+                                                                />
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )
+                                            })}
+
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="w-full"
+                                                disabled={
+                                                    props.disabled ||
+                                                    condition.questions.some(q => !q.question || !q.answer) ||
+                                                    !selectableQuestions.some(q =>
+                                                        !condition.questions.some(item => item.question === q.key)
+                                                    )
+                                                }
+                                                onClick={() =>
+                                                    updateQuestions([
+                                                        ...condition.questions,
+                                                        { question: "", answer: "" },
+                                                    ])
+                                                }
+                                            >
+                                                <IconPlus size={16} />
+                                                Aanvullende vraag toevoegen
+                                            </Button>
                                         </CollapsibleContent>
                                     </div>
                                 </Collapsible>

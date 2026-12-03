@@ -65,22 +65,19 @@ function mapCategoryRuleToCode(value: unknown, categories: Category[],): string 
 
         const categoryCode = `sub == ${JSON.stringify(category.name)}`
 
-        if (!condition.question) {
-            if (condition.answer) {
-                throw new Error("Answer selected without a question")
+        const questionCodes = condition.questions.map(question => {
+            if (!question.question || !question.answer) {
+                throw new Error(`Incomplete question condition for ${category.name}`)
             }
 
+            return `${question.question} == ${JSON.stringify(question.answer)}`
+        })
+
+        if (questionCodes.length === 0) {
             return categoryCode
         }
 
-        if (!condition.answer) {
-            throw new Error(`Missing answer for ${category.name}`)
-        }
-
-        const questionCode =
-            `${condition.question} == ${JSON.stringify(condition.answer)}`
-
-        return `(${categoryCode} and ${questionCode})`
+        return `(${[categoryCode, ...questionCodes].join(" and ")})`
     })
 
     return `(${conditions.join(" or ")})`
