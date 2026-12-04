@@ -9,5 +9,6 @@ export type RoutingExpressionTableRow = {
     areas: string[]
     questionAnswers: string[]
     department: string
+    user?: string
     isActive: boolean
 }
