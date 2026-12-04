@@ -229,6 +229,7 @@ function CategoryFields({props, categories, questions,}: {
                                                                             )
                                                                         )
                                                                     }
+                                                                    ariaLabel={`Aanvullende vraag ${index + 1}`}
                                                                     placeholder="Selecteer aanvullende vraag"
                                                                     searchPlaceholder="Zoek vraag..."
                                                                     disabled={props.disabled}
@@ -239,6 +240,7 @@ function CategoryFields({props, categories, questions,}: {
                                                                 type="button"
                                                                 variant="ghost"
                                                                 size="icon"
+                                                                aria-label="Verwijder aanvullende vraag"
                                                                 disabled={props.disabled}
                                                                 onClick={() =>
                                                                     updateQuestions(
@@ -282,6 +284,7 @@ function CategoryFields({props, categories, questions,}: {
                                                                             )
                                                                         )
                                                                     }
+                                                                    ariaLabel={`Antwoord op aanvullende vraag ${index + 1}`}
                                                                     placeholder="Selecteer antwoord"
                                                                     searchPlaceholder="Zoek antwoord..."
                                                                     disabled={props.disabled}

@@ -1,5 +1,6 @@
 import type { Question } from "@/types/domain/reference-data"
 import { IconAlertTriangle } from "@tabler/icons-react"
+import {Link} from "@tanstack/react-router";
 
 type DependentQuestionsWarningProps = {
     questions: Question[]
@@ -23,7 +24,15 @@ export function DependentQuestionsWarning({questions, title, description,}: Depe
                 <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
                     {questions.map(question => (
                         <li key={question.id}>
-                            {question.label}
+                            <Link
+                                to="/questions/$questionId/edit"
+                                params={{ questionId: String(question.id) }}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline underline-offset-2 hover:text-primary"
+                            >
+                                {question.label}
+                            </Link>
                         </li>
                     ))}
                 </ul>

@@ -1,6 +1,5 @@
 import type {Category, Question} from "@/types/domain/reference-data"
 import type { RoutingSimulationData } from "@/types/routing-simulations"
-import {getQuestionAnswerLabel} from "@/utils/questions.ts";
 
 type EvaluationData = {
     simulation: RoutingSimulationData
@@ -67,9 +66,17 @@ function evaluateCondition(condition: string, { simulation, categories, question
         return false
     }
 
-    const answerLabel = getQuestionAnswerLabel(questions, field, answerValue)
+    const question = questions.find(question => question.key === field)
 
-    return answerLabel === value || answerValue === value
+    const matchingAnswer = question?.answers.find(
+        answer => answer.label === value
+    )
+
+    if (matchingAnswer) {
+        return answerValue === matchingAnswer.value
+    }
+
+    return answerValue === value
 }
 
 /* Evaluate expression code recursively, respecting AND/OR precedence */

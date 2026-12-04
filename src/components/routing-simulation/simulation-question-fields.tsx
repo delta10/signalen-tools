@@ -98,7 +98,10 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
             </h2>
 
             {visibleRows.map((row) => {
-                const selectableQuestions = availableQuestions.filter(
+                const remainingAnswers = { ...answers }
+                delete remainingAnswers[row.question]
+
+                const selectableQuestions = getAvailableQuestions(questions, remainingAnswers).filter(
                     question =>
                         question.key === row.question ||
                         !visibleRows.some(item => item.question === question.key)

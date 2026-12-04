@@ -284,13 +284,25 @@ function mapNode(node: Node, categories: Category[], questions: Question[]): Rul
         if (categoryAtoms.length === 1 && questionAtoms.length > 0) {
             const category = categoryAtoms[0]
 
+            const referenceCategory = categories.find(
+                item => item.name === category.value
+            )
+
+            const categoryQuestionAtoms = questionAtoms.filter(atom =>
+                questions.some(question =>
+                    question.key === atom.field &&
+                    referenceCategory !== undefined &&
+                    question.categoryIds.includes(referenceCategory.id)
+                )
+            )
+
             const remainingChildren = children.filter(
                 child =>
                     child !== category &&
-                    !questionAtoms.some(question => question === child)
+                    !categoryQuestionAtoms.some(question => question === child)
             )
 
-            const categoryRule = mapAtom(category, categories, questions, questionAtoms)
+            const categoryRule = mapAtom(category, categories, questions, categoryQuestionAtoms)
 
             if (remainingChildren.length === 0) {
                 return categoryRule

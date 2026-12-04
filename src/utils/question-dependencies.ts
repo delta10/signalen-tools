@@ -118,7 +118,7 @@ export function isQuestionAvailable(question: Question, questions: Question[], a
 
     const nextVisited = new Set(visited).add(question.key)
 
-    return (question.dependencies ?? []).every(dependency => {
+    return !question.dependencies?.length || question.dependencies.some(dependency => {
         const parent = questions.find(
             item => item.key === dependency.questionKey
         )
@@ -168,5 +168,5 @@ export function getQuestionDependencyDescription(question: Question, questions: 
             ?? value
         )
 
-        return `${parent?.label ?? dependency.questionKey}: ${answers.join(" of ")}`}).join(" en ")
+        return `${parent?.label ?? dependency.questionKey}: ${answers.join(" of ")}`}).join(" of ")
 }
