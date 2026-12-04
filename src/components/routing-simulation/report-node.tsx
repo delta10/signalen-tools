@@ -1,5 +1,10 @@
 import { FlowCard } from "@/components/routing-simulation/flow-card.tsx"
+import { FlowCardField } from "@/components/routing-simulation/flow-card-field.tsx"
 import { Handle, type NodeProps, Position } from "@xyflow/react"
+import { GoCommentDiscussion } from "react-icons/go"
+import { HiOutlineTag } from "react-icons/hi"
+import { HiOutlineMapPin } from "react-icons/hi2"
+import { MdOutlineQuestionAnswer } from "react-icons/md"
 import { useQuestions } from "@/hooks/questions/use-questions"
 
 type ReportNodeData = {
@@ -17,51 +22,51 @@ export function ReportNode({ data }: NodeProps) {
 
     return (
         <>
-            <FlowCard title={nodeData.title}>
-                <div className="space-y-2">
-                    <div>
-                        Categorie: {nodeData.category}
-                    </div>
+            <FlowCard
+                title={nodeData.title}
+                className="rounded-xl border-2 border-green-500 shadow-sm"
+            >
+                <div className="space-y-4">
+                    <FlowCardField
+                        icon={<HiOutlineTag className="size-4" />}
+                        label="Categorie"
+                        value={nodeData.category}
+                    />
 
-                    <div>
-                        Gebied: {nodeData.area}
-                    </div>
+                    <FlowCardField
+                        icon={<HiOutlineMapPin className="size-4" />}
+                        label="Gebied"
+                        value={nodeData.area}
+                    />
 
-                    {answeredQuestions.length > 0 && (
-                        <div className="space-y-2 border-t pt-2">
-                            <div className="font-medium">
-                                Aanvullende vragen
+                    {answeredQuestions.map(([key, value]) => {
+                        const question = questions.find(
+                            (question) => question.key === key
+                        )
+
+                        const answer = question?.answers.find(
+                            (answer) => answer.value === value
+                        )
+
+                        return (
+                            <div key={key} className="space-y-2 border-t pt-4">
+                                <FlowCardField
+                                    icon={<GoCommentDiscussion className="size-4" />}
+                                    label="Aanvullende vraag"
+                                    value={question?.label ?? key}
+                                />
+                                <FlowCardField
+                                    icon={<MdOutlineQuestionAnswer className="size-4" />}
+                                    label="Antwoord"
+                                    value={answer?.label ?? value}
+                                />
                             </div>
-
-                            {answeredQuestions.map(([key, value]) => {
-                                const question = questions.find(
-                                    (question) => question.key === key
-                                )
-
-                                const answer = question?.answers.find(
-                                    (answer) => answer.value === value
-                                )
-
-                                return (
-                                    <div key={key}>
-                                        <div>
-                                            {question?.label ?? key}
-                                        </div>
-                                        <div className="text-muted-foreground">
-                                            {answer?.label ?? value}
-                                        </div>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    )}
+                        )
+                    })}
                 </div>
             </FlowCard>
 
-            <Handle
-                type="source"
-                position={Position.Right}
-            />
+            <Handle type="source" position={Position.Right} />
         </>
     )
 }
