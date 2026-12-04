@@ -1,9 +1,10 @@
-import type { Category } from "@/types/domain/reference-data"
+import type {Category, Question} from "@/types/domain/reference-data"
 import type { RoutingSimulationData } from "@/types/routing-simulations"
 
 type EvaluationData = {
     simulation: RoutingSimulationData
     categories: Category[]
+    questions: Question[]
 }
 
 /* Split expression code into conditions, operators and parentheses */
@@ -31,7 +32,7 @@ function tokenize(code: string): string[] {
 }
 
 /* Evaluate an individual category, area or question condition */
-function evaluateCondition(condition: string, { simulation, categories }: EvaluationData,): boolean {
+function evaluateCondition(condition: string, { simulation, categories, questions }: EvaluationData): boolean {
     const areaMatch = condition.match(
         /^location\s+in\s+areas\.\s*("(?:\\.|[^"\\])*")\.\s*("(?:\\.|[^"\\])*")$/
     )
@@ -60,7 +61,22 @@ function evaluateCondition(condition: string, { simulation, categories }: Evalua
         return category?.name === value
     }
 
-    return simulation.answers[field] === value
+    const answerValue = simulation.answers[field]
+    if (answerValue === undefined) {
+        return false
+    }
+
+    const question = questions.find(question => question.key === field)
+
+    const matchingAnswer = question?.answers.find(
+        answer => answer.label === value
+    )
+
+    if (matchingAnswer) {
+        return answerValue === matchingAnswer.value
+    }
+
+    return answerValue === value
 }
 
 /* Evaluate expression code recursively, respecting AND/OR precedence */

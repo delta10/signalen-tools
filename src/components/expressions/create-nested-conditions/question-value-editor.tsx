@@ -3,6 +3,7 @@ import type {Category, Question} from "@/types/domain/reference-data"
 import type { QuestionRuleValue } from "@/types/forms/create-expression"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { isSupportedQuestion } from "@/utils/questions"
+import {getQuestionDependencyDescription} from "@/utils/question-dependencies.ts";
 
 type QuestionValueEditorProps = {
     props: ValueEditorProps
@@ -33,21 +34,6 @@ export function QuestionValueEditor({props, questions, categories}: QuestionValu
         label: answer.label,
     })) ?? []
 
-    const legacyAnswer = selectedQuestion?.answers.find(
-        (answer) => answer.label === value.answer
-    )
-
-    if (legacyAnswer && !answerOptions.some((answer) => answer.value === value.answer)) {
-        const index = answerOptions.findIndex(
-            (answer) => answer.value === legacyAnswer.value
-        )
-
-        answerOptions[index] = {
-            value: value.answer,
-            label: legacyAnswer.label,
-        }
-    }
-
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-2">
@@ -69,6 +55,7 @@ export function QuestionValueEditor({props, questions, categories}: QuestionValu
                             description: [
                                 question.key,
                                 ...categoryNames,
+                                ...(question.dependencies?.length ? ["Vervolgvraag"] : []),
                             ].join(" · "),
                         }
                     })}
@@ -84,7 +71,12 @@ export function QuestionValueEditor({props, questions, categories}: QuestionValu
                     disabled={props.disabled}
                 />
             </div>
-
+            {selectedQuestion && !!selectedQuestion.dependencies?.length && (
+                <p className="text-sm text-muted-foreground">
+                    Vervolgvraag bij:{" "}
+                    {getQuestionDependencyDescription(selectedQuestion, questions)}
+                </p>
+            )}
             {selectedQuestion && (
                 <div className="flex flex-col gap-2">
                     <label className="text-sm font-medium">

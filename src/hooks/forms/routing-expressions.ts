@@ -14,6 +14,7 @@ import { expressionRepository } from "@/repositories/expression-repository"
 
 import { validateRoutingQuery } from "@/utils/validate-routing-query"
 import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
+import {getQuestions} from "@/services/questions-answers.tsx";
 
 type UseRoutingExpressionFormOptions = {
     initialValues?: RoutingExpressionFormData
@@ -46,11 +47,16 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
         queryFn: getCategories,
     })
 
+    const { data: questions } = useQuery({
+        queryKey: ["questions"],
+        queryFn: getQuestions,
+    })
+
     return useForm({
         defaultValues: initialValues ?? defaultValues,
 
         onSubmit: async ({ value }) => {
-            if (!departments || !categories) {
+            if (!departments || !categories || !questions) {
                 toast.error("De benodigde gegevens zijn niet geladen.")
                 return
             }
@@ -81,7 +87,7 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
                     )
                 }
 
-                const code = mapRoutingQueryToCode(query, { categories })
+                const code = mapRoutingQueryToCode(query, {categories, questions})
 
                 const savedExpression: Expression = {
                     id: expression?.id ?? crypto.randomUUID(),

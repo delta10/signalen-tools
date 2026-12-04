@@ -373,6 +373,8 @@ export function QuestionForm({question, categories, expressions = [], onSave, on
             <QuestionAnswerFields
                 answers={form.answers}
                 nextAnswerValue={getNextAnswerValue(form.answers, form.nextAnswerValue)}
+                questions={questions}
+                questionKey={question?.key}
                 onChange={(answers, nextAnswerValue) =>
                     setForm(current => ({
                         ...current,

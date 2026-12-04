@@ -8,6 +8,7 @@ import { parseRoutingExpression } from "@/utils/parse-routing-expression"
 import { Button } from "@/components/ui/button"
 import { CreateForm } from "@/components/expressions/create-form"
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
+import {getQuestions} from "@/services/questions-answers.tsx";
 
 export function RoutingExpressionsEditPage() {
     const { expressionId } = useParams({
@@ -19,18 +20,25 @@ export function RoutingExpressionsEditPage() {
         queryKey: ["categories"],
         queryFn: getCategories,
     })
+    const {data: questions, isLoading: isQuestionsLoading, error: questionsError,} = useQuery({
+        queryKey: ["questions"],
+        queryFn: getQuestions,
+    })
 
     const expression = expressions.find(
         (item) => item.id === expressionId
     )
 
     const initialValues = useMemo<RoutingExpressionFormData | null>(() => {
-        if (!expression || categories.length === 0) return null
+        if (!expression || categories.length === 0 || !questions) {
+            return null
+        }
 
         try {
             const conditions = parseRoutingExpression(
                 expression.code,
-                categories
+                categories,
+                questions
             )
 
             return {
@@ -45,13 +53,13 @@ export function RoutingExpressionsEditPage() {
             console.error("Failed to parse routing expression:", error)
             return null
         }
-    }, [expression, categories])
+    }, [expression, categories, questions])
 
-    if (isExpressionsLoading || isCategoriesLoading) {
+    if (isExpressionsLoading || isCategoriesLoading || isQuestionsLoading) {
         return <p>Routing expression laden...</p>
     }
 
-    if (expressionsError || categoriesError) {
+    if (expressionsError || categoriesError || questionsError) {
         return <p>Er is iets misgegaan bij het laden van de gegevens.</p>
     }
 

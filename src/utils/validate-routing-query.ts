@@ -68,15 +68,17 @@ function validateCategoryRule(value: unknown, categories: Category[], path: numb
     const issues: ValidationIssue[] = []
 
     for (const condition of categoryValue.categories) {
-        if (condition.question && !condition.answer) {
-            const category = categories.find(
-                (category) => String(category.id) === condition.category
-            )
+        const category = categories.find(
+            item => String(item.id) === condition.category
+        )
 
-            issues.push({
-                path,
-                message: `Selecteer een antwoord bij ${category?.name ?? "de categorie"}.`,
-            })
+        for (const question of condition.questions) {
+            if (!question.question || !question.answer) {
+                issues.push({
+                    path,
+                    message: `Vul de aanvullende vraag volledig in bij ${category?.name ?? "de categorie"}.`,
+                })
+            }
         }
     }
 

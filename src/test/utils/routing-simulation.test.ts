@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
-import {simulateRouting, getSelectedRoutingExpression,} from "@/utils/routing-simulations"
-import {categoriesFixture, simulationFixture, createExpression,} from "@/test/fixtures/routing-simulation"
+import {
+    simulateRouting,
+    getSelectedRoutingExpression,
+} from "@/utils/routing-simulations"
+import {
+    categoriesFixture,
+    simulationFixture,
+    createExpression,
+} from "@/test/fixtures/routing-simulation"
 
 describe("routing simulations", () => {
     it("excludes inactive routing expressions", () => {
@@ -14,6 +21,7 @@ describe("routing simulations", () => {
             simulationFixture,
             [active, inactive],
             categoriesFixture,
+            [],
         )
 
         expect(results).toHaveLength(1)
@@ -28,6 +36,7 @@ describe("routing simulations", () => {
             simulationFixture,
             [expression],
             categoriesFixture,
+            [],
         )
 
         expect(results).toEqual([])
@@ -54,6 +63,7 @@ describe("routing simulations", () => {
             simulationFixture,
             [lowPriority, highPriority],
             categoriesFixture,
+            [],
         )
 
         const selected = getSelectedRoutingExpression(results)
