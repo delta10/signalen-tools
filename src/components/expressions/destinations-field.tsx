@@ -15,6 +15,7 @@ import {
     type SearchableOption,
     SearchableSelect
 } from "@/components/ui/searchable-select.tsx";
+import {Input} from "@/components/ui/input.tsx";
 
 type DestinationsFieldProps = {
     form: ReturnType<typeof useRoutingExpressionForm>
@@ -116,7 +117,7 @@ export function DestinationsField({ form }: DestinationsFieldProps) {
                                                     const selectedUser =
                                                         form.getFieldValue("user")
 
-                                                    if (!selectedUser) return
+                                                    if (!selectedUser || users.length === 0) return
 
                                                     const isUserAvailable = users.some(
                                                         user =>
@@ -171,21 +172,82 @@ export function DestinationsField({ form }: DestinationsFieldProps) {
 
                         return (
                             <form.Field name="user">
-                                {(field) => (
-                                    <SearchableSelect
-                                        options={userOptions}
-                                        value={field.state.value}
-                                        onChange={field.handleChange}
-                                        placeholder="Selecteer gebruiker (optioneel)"
-                                        searchPlaceholder="Zoek gebruiker..."
-                                        disabled={
-                                            !selectedDepartment ||
-                                            isUsersLoading ||
-                                            !!usersError
-                                        }
-                                        className="w-72"
-                                    />
-                                )}
+                                {(field) => {
+                                    if (users.length === 0) {
+                                        return (
+                                            <Input
+                                                id={field.name}
+                                                type="email"
+                                                placeholder="naam@organisatie.nl (optioneel)"
+                                                value={field.state.value}
+                                                onBlur={field.handleBlur}
+                                                onChange={event =>
+                                                    field.handleChange(event.target.value)
+                                                }
+                                                className="w-72"
+                                            />
+                                        )
+                                    }
+
+                                    const savedEmail = field.state.value
+
+                                    const isUnavailable =
+                                        !!savedEmail &&
+                                        !userOptions.some(option =>
+                                            option.value === savedEmail
+                                        )
+
+                                    const savedUser = users.find(
+                                        user => user.email === savedEmail
+                                    )
+
+                                    const unavailableReason = !savedUser
+                                        ? "Deze gebruiker staat niet in de geïmporteerde gebruikerslijst."
+                                        : !savedUser.isActive
+                                            ? "Deze gebruiker is inactief."
+                                            : "Deze gebruiker hoort niet bij de gekozen afdeling."
+
+                                    const options: SearchableOption[] = isUnavailable
+                                        ? [
+                                            ...userOptions,
+                                            {
+                                                value: savedEmail,
+                                                label: `${savedEmail} (niet beschikbaar)`,
+                                                description: unavailableReason,
+                                                disabled: true,
+                                            },
+                                        ]
+                                        : userOptions
+
+                                    return (
+                                        <div className="flex w-72 flex-col gap-2">
+                                            <SearchableSelect
+                                                options={options}
+                                                value={field.state.value}
+                                                onChange={field.handleChange}
+                                                placeholder="Selecteer gebruiker (optioneel)"
+                                                searchPlaceholder="Zoek gebruiker..."
+                                                disabled={
+                                                    !selectedDepartment ||
+                                                    isUsersLoading ||
+                                                    !!usersError
+                                                }
+                                                className="w-72"
+                                            />
+
+                                            {isUnavailable && (
+                                                <p className="text-sm text-amber-600">
+                                                    {unavailableReason}
+                                                </p>
+                                            )}
+                                            {selectedDepartment && availableUsers.length === 0 && !isUnavailable && (
+                                                <p className="text-sm text-muted-foreground">
+                                                    Geen actieve gebruikers beschikbaar voor deze afdeling.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )
+                                }}
                             </form.Field>
                         )
                     }}

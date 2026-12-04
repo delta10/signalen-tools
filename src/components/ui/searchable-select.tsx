@@ -10,6 +10,7 @@ export type SearchableOption = {
     label: string
     searchTerms?: string
     description?: string
+    disabled?: boolean
 }
 
 type SearchableSelectProps = {
@@ -65,6 +66,7 @@ export function SearchableSelect({options, value, onChange, placeholder, searchP
                                         onChange(option.value)
                                         setOpen(false)
                                     }}
+                                    disabled={option.disabled}
                                 >
                                     <IconCheck
                                         size={16}
