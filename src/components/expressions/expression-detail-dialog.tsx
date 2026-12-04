@@ -76,6 +76,12 @@ export function RoutingExpressionDetailDialog({expression, onClose, onEdit, onDe
 
                     <DetailField label="Routering">
                         {expression.department || "-"}
+
+                        {expression.user && (
+                            <p className="break-all text-muted-foreground">
+                                {expression.user}
+                            </p>
+                        )}
                     </DetailField>
 
                     <DetailField label="Categorieën">
