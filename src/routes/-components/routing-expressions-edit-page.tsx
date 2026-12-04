@@ -25,25 +25,25 @@ export function RoutingExpressionsEditPage() {
     )
 
     const initialValues = useMemo<RoutingExpressionFormData | null>(() => {
-        if (!expression || categories.length === 0) return null
+        if (!expression) return null
 
+        let conditions: RoutingExpressionFormData["conditions"] = { combinator: "and", rules: [] }
+        let inputMode: RoutingExpressionFormData["inputMode"] = "manual"
         try {
-            const conditions = parseRoutingExpression(
-                expression.code,
-                categories
-            )
-
-            return {
-                name: expression.name,
-                order: expression.routing?.order ?? 0,
-                isActive: expression.isActive,
-                department: expression.routing?.department.code ?? "",
-                user: expression.routing?.user ?? "",
-                conditions,
-            }
-        } catch (error) {
-            console.error("Failed to parse routing expression:", error)
-            return null
+            conditions = parseRoutingExpression(expression.code, categories)
+            inputMode = "visual"
+        } catch {
+            // Expressions outside the visual builder's syntax remain editable as code.
+        }
+        return {
+            name: expression.name,
+            order: expression.routing?.order ?? 0,
+            isActive: expression.isActive,
+            department: expression.routing?.department.code ?? "",
+            user: expression.routing?.user ?? "",
+            conditions,
+            inputMode,
+            manualCode: expression.code,
         }
     }, [expression, categories])
 

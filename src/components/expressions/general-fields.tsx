@@ -1,10 +1,10 @@
-import type {useRoutingExpressionForm} from "@/hooks/forms/routing-expressions.ts";
+import type {RoutingExpressionForm} from "@/hooks/forms/routing-expressions.ts";
 import {Input} from "@/components/ui/input.tsx";
 import {Switch} from "@/components/ui/switch.tsx";
 import {expressionRepository} from "@/repositories/expression-repository.ts";
 
 type GeneralFieldsProps = {
-    form: ReturnType<typeof useRoutingExpressionForm>
+    form: RoutingExpressionForm
     expressionId?: string
 }
 

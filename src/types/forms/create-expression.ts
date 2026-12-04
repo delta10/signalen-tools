@@ -28,6 +28,8 @@ export type RoutingExpressionFormData = {
     order: number
     isActive: boolean
     department: string
+    inputMode: "visual" | "manual"
+    manualCode: string
     user: string
     conditions: ConditionsFormValue
 }

@@ -76,16 +76,20 @@ const datasets = [
 type Props = {
     departments: Department[],
     signalenUrl: string
+    onReferenceDataChange?: () => void
 }
 
-export function ReferenceDataOverview({departments, signalenUrl}: Props) {
+export function ReferenceDataOverview({departments, signalenUrl, onReferenceDataChange}: Props) {
     const [, setRevision] = useState(0)
     const [importResetKey, setImportResetKey] = useState(0)
     const { data: expressions = [] } = useExpressions()
     const queryClient = useQueryClient()
     const { saveAll } = useExpressionActions()
 
-    const refresh = () => setRevision((value) => value + 1)
+    const refresh = () => {
+        setRevision((value) => value + 1)
+        onReferenceDataChange?.()
+    }
     async function handleClearAll() {
         try {
             datasets.forEach((dataset) => {
