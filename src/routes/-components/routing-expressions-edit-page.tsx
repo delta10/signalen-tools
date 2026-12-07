@@ -8,6 +8,7 @@ import { parseRoutingExpression } from "@/utils/parse-routing-expression"
 import { Button } from "@/components/ui/button"
 import { CreateForm } from "@/components/expressions/create-form"
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
+import {getQuestions} from "@/services/questions-answers.tsx";
 
 export function RoutingExpressionsEditPage() {
     const { expressionId } = useParams({
@@ -19,18 +20,22 @@ export function RoutingExpressionsEditPage() {
         queryKey: ["categories"],
         queryFn: getCategories,
     })
+    const {data: questions, isLoading: isQuestionsLoading, error: questionsError,} = useQuery({
+        queryKey: ["questions"],
+        queryFn: getQuestions,
+    })
 
     const expression = expressions.find(
         (item) => item.id === expressionId
     )
 
     const initialValues = useMemo<RoutingExpressionFormData | null>(() => {
-        if (!expression) return null
+        if (!expression || !questions) return null
 
         let conditions: RoutingExpressionFormData["conditions"] = { combinator: "and", rules: [] }
         let inputMode: RoutingExpressionFormData["inputMode"] = "manual"
         try {
-            conditions = parseRoutingExpression(expression.code, categories)
+            conditions = parseRoutingExpression(expression.code, categories, questions)
             inputMode = "visual"
         } catch {
             // Expressions outside the visual builder's syntax remain editable as code.
@@ -45,13 +50,13 @@ export function RoutingExpressionsEditPage() {
             inputMode,
             manualCode: expression.code,
         }
-    }, [expression, categories])
+    }, [expression, categories, questions])
 
-    if (isExpressionsLoading || isCategoriesLoading) {
+    if (isExpressionsLoading || isCategoriesLoading || isQuestionsLoading) {
         return <p>Routing expression laden...</p>
     }
 
-    if (expressionsError || categoriesError) {
+    if (expressionsError || categoriesError || questionsError) {
         return <p>Er is iets misgegaan bij het laden van de gegevens.</p>
     }
 

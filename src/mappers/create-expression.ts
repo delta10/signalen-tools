@@ -1,6 +1,6 @@
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
 import type { Expression } from "@/types/domain/routing"
-import type {Category, Department} from "@/types/domain/reference-data"
+import type {Category, Department, Question} from "@/types/domain/reference-data"
 import type { RuleGroupType } from "react-querybuilder"
 import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
 
@@ -8,6 +8,7 @@ export function mapCreateExpressionFormToDomain(
     values: RoutingExpressionFormData,
     departments: Department[],
     categories: Category[],
+    questions: Question[],
     expression?: Expression,
 ): Expression {
     const department = departments.find(
@@ -20,7 +21,7 @@ export function mapCreateExpressionFormToDomain(
 
     const code = values.inputMode === "manual"
         ? values.manualCode.trim()
-        : mapRoutingQueryToCode(values.conditions as RuleGroupType, { categories })
+        : mapRoutingQueryToCode(values.conditions as RuleGroupType, { categories, questions })
 
     return {
         id: expression?.id ?? crypto.randomUUID(),

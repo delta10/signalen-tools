@@ -17,6 +17,7 @@ import { validateManualExpression } from "@/utils/validate-manual-expression"
 import { parseRoutingExpression } from "@/utils/parse-routing-expression"
 import { mapRoutingQueryToCode } from "@/mappers/query-to-expression"
 import { getCategories } from "@/services/categories"
+import { getQuestions } from "@/services/questions-answers"
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
 import type { Expression } from "@/types/domain/routing"
 
@@ -29,6 +30,7 @@ export function CreateForm({initialValues, expression}: CreateFormProps) {
     const { form, submitWithAction } = useRoutingExpressionForm({ initialValues, expression })
     const [validatedNodeIds, setValidatedNodeIds] = useState<Set<string> | null>(null)
     const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: getCategories })
+    const { data: questions } = useQuery({ queryKey: ["questions"], queryFn: getQuestions })
 
     function submit(action: SaveAction) {
         setValidatedNodeIds(collectQueryNodeIds(form.state.values.conditions as RuleGroupType))
@@ -38,13 +40,13 @@ export function CreateForm({initialValues, expression}: CreateFormProps) {
     function switchMode(mode: "visual" | "manual") {
         const values = form.state.values
         if (values.inputMode === mode) return
-        if (!categories) {
+        if (!categories || !questions) {
             toast.error("De benodigde gegevens zijn niet geladen.")
             return
         }
         if (mode === "visual" && values.manualCode.trim()) {
             try {
-                form.setFieldValue("conditions", parseRoutingExpression(values.manualCode, categories))
+                form.setFieldValue("conditions", parseRoutingExpression(values.manualCode, categories, questions))
             } catch {
                 toast.error("Deze code kan niet in de voorwaardenbouwer worden weergegeven.")
                 return
@@ -53,7 +55,7 @@ export function CreateForm({initialValues, expression}: CreateFormProps) {
             const query = values.conditions as RuleGroupType
             if (validateRoutingQuery(query, { categories }).length === 0) {
                 try {
-                    form.setFieldValue("manualCode", mapRoutingQueryToCode(query, { categories }))
+                    form.setFieldValue("manualCode", mapRoutingQueryToCode(query, { categories, questions }))
                 } catch {
                     toast.error("De voorwaarden konden niet worden omgezet naar code.")
                     return

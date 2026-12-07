@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { evaluateRoutingExpression } from "@/utils/evaluate-routing-expression"
 import type { RoutingSimulationData } from "@/types/routing-simulations"
-import {expressionCodeFixture} from "@/test/fixtures/evaluate-expression.ts";
-import {categoriesFixture} from "@/test/fixtures/evaluate-expression";
+import {
+    expressionCodeFixture,
+    categoriesFixture,
+} from "@/test/fixtures/evaluate-expression"
+import { questionsFixture } from "@/test/fixtures/routing-query"
 
-function createSimulation(overrides: Partial<RoutingSimulationData> = {},): RoutingSimulationData {
+function createSimulation(
+    overrides: Partial<RoutingSimulationData> = {},
+): RoutingSimulationData {
     return {
         category: "bank",
         area: "WK199101",
@@ -20,6 +25,7 @@ describe("evaluateRoutingExpression", () => {
         const result = evaluateRoutingExpression(expressionCodeFixture, {
             simulation,
             categories: categoriesFixture,
+            questions: questionsFixture,
         })
 
         expect(result).toBe(true)
@@ -37,6 +43,7 @@ describe("evaluateRoutingExpression", () => {
         const result = evaluateRoutingExpression(expressionCodeFixture, {
             simulation,
             categories: categoriesFixture,
+            questions: questionsFixture,
         })
 
         expect(result).toBe(true)
@@ -53,6 +60,7 @@ describe("evaluateRoutingExpression", () => {
         const result = evaluateRoutingExpression(expressionCodeFixture, {
             simulation,
             categories: categoriesFixture,
+            questions: questionsFixture,
         })
 
         expect(result).toBe(false)
@@ -66,6 +74,7 @@ describe("evaluateRoutingExpression", () => {
         const result = evaluateRoutingExpression(expressionCodeFixture, {
             simulation,
             categories: categoriesFixture,
+            questions: questionsFixture,
         })
 
         expect(result).toBe(false)
@@ -85,6 +94,7 @@ describe("evaluateRoutingExpression", () => {
             evaluateRoutingExpression(code, {
                 simulation,
                 categories: categoriesFixture,
+                questions: questionsFixture,
             })
         ).toBe(true)
     })
@@ -100,6 +110,7 @@ describe("evaluateRoutingExpression", () => {
                 {
                     simulation,
                     categories: categoriesFixture,
+                    questions: questionsFixture,
                 }
             )
         ).toBe(false)
@@ -121,6 +132,7 @@ describe("evaluateRoutingExpression", () => {
                     {
                         simulation: createSimulation({ answers }),
                         categories: categoriesFixture,
+                        questions: questionsFixture,
                     }
                 )
             ).toBe(expected)
@@ -136,6 +148,7 @@ describe("evaluateRoutingExpression", () => {
                     answers: { Vraag_A: "1" },
                 }),
                 categories: categoriesFixture,
+                questions: questionsFixture,
             })
         ).toBe(true)
     })

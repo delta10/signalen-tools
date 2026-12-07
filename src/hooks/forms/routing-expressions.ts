@@ -13,6 +13,7 @@ import { expressionRepository } from "@/repositories/expression-repository"
 import { validateRoutingQuery } from "@/utils/validate-routing-query"
 import { validateManualExpression } from "@/utils/validate-manual-expression"
 import { mapCreateExpressionFormToDomain } from "@/mappers/create-expression"
+import {getQuestions} from "@/services/questions-answers.tsx";
 
 type UseRoutingExpressionFormOptions = {
     initialValues?: RoutingExpressionFormData
@@ -39,10 +40,12 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
     const { data: departments } = useQuery({ queryKey: ["departments"], queryFn: getDepartments })
     const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: getCategories })
 
+    const { data: questions } = useQuery({ queryKey: ["questions"], queryFn: getQuestions })
+
     const form = useForm({
         defaultValues: initialValues ?? defaultValues,
         onSubmit: async ({ value }) => {
-            if (!departments || !categories) {
+            if (!departments || !categories || !questions) {
                 toast.error("De benodigde gegevens zijn niet geladen.")
                 return
             }
@@ -62,7 +65,7 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
                 if (expressionRepository.existsByName(value.name, expression?.id)) {
                     throw new Error("Er bestaat al een Routing Expression met deze naam.")
                 }
-                const savedExpression = mapCreateExpressionFormToDomain(value, departments, categories, expression)
+                const savedExpression = mapCreateExpressionFormToDomain(value, departments, categories, questions, expression)
                 if (expression) {
                     update(savedExpression)
                     toast.success("Routeringsregel succesvol aangepast")
