@@ -3,6 +3,7 @@ import { IconPlus, IconTrash } from "@tabler/icons-react"
 import type { Question } from "@/types/domain/reference-data"
 import { Button } from "@/components/ui/button"
 import { SearchableSelect } from "@/components/ui/searchable-select"
+import {filterAvailableAnswers, getAvailableQuestions} from "@/utils/question-dependencies.ts";
 
 type SimulationQuestionFieldsProps = {
     questions: Question[]
@@ -17,6 +18,12 @@ type QuestionRow = {
 
 export function SimulationQuestionFields({questions, answers, onChange,}: SimulationQuestionFieldsProps) {
     const [rows, setRows] = useState<QuestionRow[]>([])
+    const availableQuestions = getAvailableQuestions(questions, answers)
+
+    const visibleRows = rows.filter(row =>
+        !row.question ||
+        availableQuestions.some(question => question.key === row.question)
+    )
 
     function addRow() {
         setRows((current) => [
@@ -33,10 +40,25 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
 
         delete updatedAnswers[row.question]
 
-        onChange(updatedAnswers)
+        updateAnswers(updatedAnswers)
 
         setRows((current) =>
             current.filter((item) => item.id !== row.id)
+        )
+    }
+
+    function updateAnswers(updatedAnswers: Record<string, string>) {
+        const filteredAnswers = filterAvailableAnswers(questions, updatedAnswers)
+
+        const availableKeys = new Set(
+            getAvailableQuestions(questions, filteredAnswers).map(question => question.key)
+        )
+
+        onChange(filteredAnswers)
+        setRows(current =>
+            current.filter(row =>
+                !row.question || availableKeys.has(row.question)
+            )
         )
     }
 
@@ -47,7 +69,7 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
 
         delete updatedAnswers[row.question]
 
-        onChange(updatedAnswers)
+        updateAnswers(updatedAnswers)
 
         setRows((current) =>
             current.map((item) =>
@@ -59,7 +81,7 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
     }
 
     function changeAnswer(question: string, answer: string) {
-        onChange({
+        updateAnswers({
             ...answers,
             [question]: answer,
         })
@@ -75,13 +97,14 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
                 Aanvullende vragen
             </h2>
 
-            {rows.map((row) => {
-                const availableQuestions = questions.filter(
-                    (question) =>
+            {visibleRows.map((row) => {
+                const remainingAnswers = { ...answers }
+                delete remainingAnswers[row.question]
+
+                const selectableQuestions = getAvailableQuestions(questions, remainingAnswers).filter(
+                    question =>
                         question.key === row.question ||
-                        !rows.some(
-                            (item) => item.question === question.key
-                        )
+                        !visibleRows.some(item => item.question === question.key)
                 )
 
                 const selectedQuestion = questions.find(
@@ -96,10 +119,13 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
                         <div className="flex min-w-0 items-center gap-2">
                             <div className="min-w-0 flex-1">
                                 <SearchableSelect
-                                    options={availableQuestions.map((question) => ({
+                                    options={selectableQuestions.map((question) => ({
                                         value: question.key,
                                         label: question.label,
                                         searchTerms: question.key,
+                                        description: question.dependencies?.length
+                                            ? "Vervolgvraag"
+                                            : undefined,
                                     }))}
                                     value={row.question}
                                     onChange={(question) =>
@@ -144,8 +170,8 @@ export function SimulationQuestionFields({questions, answers, onChange,}: Simula
                 type="button"
                 variant="outline"
                 disabled={
-                    rows.length >= questions.length ||
-                    rows.some((row) => !row.question)
+                    visibleRows.length >= availableQuestions.length ||
+                    visibleRows.some(row => !row.question)
                 }
                 onClick={addRow}
             >

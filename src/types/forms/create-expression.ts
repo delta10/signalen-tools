@@ -5,8 +5,7 @@ export type ConditionsFormValue = {
 
 export type CategoryCondition = {
     category: string
-    question: string
-    answer: string
+    questions: QuestionRuleValue[]
 }
 
 export type CategoryRuleValue = {
