@@ -217,6 +217,17 @@ export function QuestionForm({question, categories, expressions = [], onSave, on
                 </Button>
             </div>
 
+            <QuestionCategorySelector
+                categories={categories}
+                selectedIds={form.categoryIds}
+                onChange={categoryIds => {
+                    setForm(current => ({
+                        ...current,
+                        categoryIds,
+                    }))
+                }}
+            />
+
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                     <label
@@ -312,6 +323,20 @@ export function QuestionForm({question, categories, expressions = [], onSave, on
                 />
             </div>
 
+            <QuestionAnswerFields
+                answers={form.answers}
+                nextAnswerValue={getNextAnswerValue(form.answers, form.nextAnswerValue)}
+                questions={questions}
+                questionKey={question?.key}
+                onChange={(answers, nextAnswerValue) =>
+                    setForm(current => ({
+                        ...current,
+                        answers,
+                        nextAnswerValue,
+                    }))
+                }
+            />
+
             <div className="flex items-center gap-3 rounded-md border p-4">
                 <Checkbox
                     id="question-required"
@@ -329,17 +354,6 @@ export function QuestionForm({question, categories, expressions = [], onSave, on
                     Deze vraag is verplicht
                 </label>
             </div>
-
-            <QuestionCategorySelector
-                categories={categories}
-                selectedIds={form.categoryIds}
-                onChange={categoryIds => {
-                    setForm(current => ({
-                        ...current,
-                        categoryIds,
-                    }))
-                }}
-            />
 
             {form.dependencies !== undefined ? (
                 <QuestionDependencyEditor
@@ -369,20 +383,6 @@ export function QuestionForm({question, categories, expressions = [], onSave, on
                     </p>
                 </div>
             )}
-
-            <QuestionAnswerFields
-                answers={form.answers}
-                nextAnswerValue={getNextAnswerValue(form.answers, form.nextAnswerValue)}
-                questions={questions}
-                questionKey={question?.key}
-                onChange={(answers, nextAnswerValue) =>
-                    setForm(current => ({
-                        ...current,
-                        answers,
-                        nextAnswerValue,
-                    }))
-                }
-            />
 
             <QuestionDependencyWarning
                 expressions={affectedByKeyChange}
