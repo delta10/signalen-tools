@@ -15,8 +15,8 @@ describe("mapRoutingQueryToCode", () => {
                 ...categoryRuleFixture,
                 value: {
                     categories: [
-                        { category: "1", question: "", answer: "" },
-                        { category: "2", question: "", answer: "" },
+                        { category: "1", questions: [] },
+                        { category: "2", questions: [] },
                     ],
                 },
             },
@@ -34,8 +34,12 @@ describe("mapRoutingQueryToCode", () => {
                     categories: [
                         {
                             category: "1",
-                            question: "Afvalbak_type_melding",
-                            answer: "1",
+                            questions: [
+                                {
+                                    question: "Afvalbak_type_melding",
+                                    answer: "1",
+                                },
+                            ],
                         },
                     ],
                 },
@@ -44,7 +48,7 @@ describe("mapRoutingQueryToCode", () => {
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
             .toBe(
-                '(((sub == "Afvalbak" and Afvalbak_type_melding == "1")))'
+                '(((sub == "Afvalbak" and Afvalbak_type_melding == "Ja")))'
             )
     })
 
@@ -55,8 +59,8 @@ describe("mapRoutingQueryToCode", () => {
                 value: [
                     { type: "district", code: "WK199101" },
                     { type: "district", code: "WK199102" },
-                ]
-            }
+                ],
+            },
         ])
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
@@ -90,7 +94,7 @@ describe("mapRoutingQueryToCode", () => {
                 ...categoryRuleFixture,
                 value: {
                     categories: [
-                        { category: "999", question: "", answer: "" },
+                        { category: "999", questions: [] },
                     ],
                 },
             },
@@ -105,7 +109,7 @@ describe("mapRoutingQueryToCode", () => {
         const query = createQuery([questionRuleFixture])
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('(Vraag_A == "1")')
+            .toBe('(Vraag_A == "Ja")')
     })
 
     it("combines a category with a standalone question", () => {
@@ -115,7 +119,7 @@ describe("mapRoutingQueryToCode", () => {
         ], "and")
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('((sub == "Afvalbak") and Vraag_A == "1")')
+            .toBe('((sub == "Afvalbak") and Vraag_A == "Ja")')
     })
 
     it.each(["and", "or"] as const)(
@@ -133,7 +137,7 @@ describe("mapRoutingQueryToCode", () => {
             ], combinator)
 
             expect(mapRoutingQueryToCode(query, referenceDataFixture))
-                .toBe(`(Vraag_A == "1" ${combinator} Vraag_B == "2")`)
+                .toBe(`(Vraag_A == "Ja" ${combinator} Vraag_B == "Nee")`)
         }
     )
 
@@ -153,7 +157,7 @@ describe("mapRoutingQueryToCode", () => {
         ], "and")
 
         expect(mapRoutingQueryToCode(query, referenceDataFixture))
-            .toBe('((sub == "Afvalbak") and (Vraag_A == "1" or Vraag_B == "2"))')
+            .toBe('((sub == "Afvalbak") and (Vraag_A == "Ja" or Vraag_B == "Nee"))')
     })
 
     it("rejects a standalone question without a selected question", () => {
@@ -186,5 +190,23 @@ describe("mapRoutingQueryToCode", () => {
         expect(() =>
             mapRoutingQueryToCode(query, referenceDataFixture)
         ).toThrow("No answer selected")
+    })
+
+    it("combines multiple questions within a category using AND", () => {
+        const query = createQuery([{
+            ...categoryRuleFixture,
+            value: {
+                categories: [{
+                    category: "1",
+                    questions: [
+                        { question: "Vraag_A", answer: "2" },
+                        { question: "Vraag_B", answer: "1" },
+                    ],
+                }],
+            },
+        }])
+
+        expect(mapRoutingQueryToCode(query, referenceDataFixture))
+            .toBe('(((sub == "Afvalbak" and Vraag_A == "Nee" and Vraag_B == "Ja")))')
     })
 })

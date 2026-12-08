@@ -13,6 +13,7 @@ import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
 import {SearchableSelect} from "@/components/ui/searchable-select.tsx";
 import { getQuestionsForCategories } from "@/utils/questions"
 import {SimulationQuestionFields} from "@/components/routing-simulation/simulation-question-fields.tsx";
+import {filterAvailableAnswers} from "@/utils/question-dependencies.ts";
 
 export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
     const form = useRoutingSimulationForm()
@@ -142,13 +143,28 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
 
                     <div className="mt-auto flex items-center justify-center gap-4">
                         <Button type="button" size="lg" className="flex-1" onClick={() => {
-                                const value = form.state.values
+                            const formValues = form.state.values
 
-                                const results = simulateRouting(
-                                    value,
-                                    expressions,
-                                    categories,
-                                )
+                            const relevantQuestions = getQuestionsForCategories(
+                                questions,
+                                categories,
+                                [formValues.category]
+                            ).filter(question => question.answers.length > 0)
+
+                            const value = {
+                                ...formValues,
+                                answers: filterAvailableAnswers(
+                                    relevantQuestions,
+                                    formValues.answers
+                                ),
+                            }
+
+                            const results = simulateRouting(
+                                value,
+                                expressions,
+                                categories,
+                                questions,
+                            )
 
                             const selectedRoutingExpression = getSelectedRoutingExpression(results)
                             onSimulationComplete(value, results, selectedRoutingExpression)

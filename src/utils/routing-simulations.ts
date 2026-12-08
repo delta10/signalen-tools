@@ -1,4 +1,4 @@
-import type { Category } from "@/types/domain/reference-data"
+import type {Category, Question} from "@/types/domain/reference-data"
 import type { Expression } from "@/types/domain/routing"
 import type {RoutingSimulationData, SimulationResult,} from "@/types/routing-simulations"
 import { evaluateRoutingExpression } from "@/utils/evaluate-routing-expression"
@@ -8,6 +8,7 @@ export function simulateRouting(
     simulationData: RoutingSimulationData,
     expressions: Expression[],
     categories: Category[],
+    questions: Question[],
 ): SimulationResult[] {
     return expressions
         .filter(
@@ -24,6 +25,7 @@ export function simulateRouting(
                     {
                         simulation: simulationData,
                         categories,
+                        questions,
                     }
                 )
             } catch (error) {

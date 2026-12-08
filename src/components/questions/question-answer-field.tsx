@@ -1,18 +1,22 @@
-import type { QuestionAnswer } from "@/types/domain/reference-data"
+import type {Question, QuestionAnswer} from "@/types/domain/reference-data"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
+import {getQuestionsDependingOnQuestion} from "@/utils/question-dependencies.ts";
+import {Link} from "@tanstack/react-router";
 
 type QuestionAnswerFieldsProps = {
     answers: QuestionAnswer[]
     nextAnswerValue: number
+    questions: Question[]
+    questionKey?: string
     onChange: (
         answers: QuestionAnswer[],
         nextAnswerValue: number
     ) => void
 }
 
-export function QuestionAnswerFields({answers, nextAnswerValue, onChange,}: QuestionAnswerFieldsProps) {
+export function QuestionAnswerFields({answers, nextAnswerValue, questions, questionKey, onChange}: QuestionAnswerFieldsProps) {
     function addAnswer() {
         onChange(
             [...answers,
@@ -66,38 +70,71 @@ export function QuestionAnswerFields({answers, nextAnswerValue, onChange,}: Ques
                 </p>
             )}
 
-            {answers.map((answer, index) => (
-                <div
-                    key={answer.value}
-                    className="flex items-center gap-3"
-                >
-                    <span className="w-6 shrink-0 text-sm text-muted-foreground">
-                        {index + 1}.
-                    </span>
+            {answers.map((answer, index) => {
+                const dependentQuestions = questionKey
+                    ? getQuestionsDependingOnQuestion(
+                        questionKey,
+                        questions,
+                        answer.value
+                    )
+                    : []
 
-                    <Input
-                        value={answer.label}
-                        aria-label={`Antwoordoptie ${index + 1}`}
-                        onChange={event =>
-                            updateAnswer(
-                                answer.value,
-                                event.target.value
-                            )
-                        }
-                        placeholder="Vul een antwoordoptie in..."
-                    />
-
-                    <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label={`Antwoord ${index + 1} verwijderen`}
-                        onClick={() => removeAnswer(answer.value)}
+                return (
+                    <div
+                        key={answer.value}
+                        className="flex flex-col gap-2"
                     >
-                        <IconTrash className="text-destructive" />
-                    </Button>
-                </div>
-            ))}
+                        <div className="flex items-center gap-3">
+                <span className="w-6 shrink-0 text-sm text-muted-foreground">
+                    {index + 1}.
+                </span>
+
+                            <Input
+                                value={answer.label}
+                                aria-label={`Antwoordoptie ${index + 1}`}
+                                onChange={event =>
+                                    updateAnswer(
+                                        answer.value,
+                                        event.target.value
+                                    )
+                                }
+                                placeholder="Vul een antwoordoptie in..."
+                            />
+
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Antwoord ${index + 1} verwijderen`}
+                                onClick={() => removeAnswer(answer.value)}
+                            >
+                                <IconTrash className="text-destructive" />
+                            </Button>
+                        </div>
+
+                        {dependentQuestions.length > 0 && (
+                            <div className="space-y-1 pl-9 text-sm text-muted-foreground">
+                                <p>Vervolgvragen:</p>
+                                <ul className="list-disc space-y-1 pl-5">
+                                    {dependentQuestions.map(question => (
+                                        <li key={question.id}>
+                                            <Link
+                                                to="/questions/$questionId/edit"
+                                                params={{ questionId: String(question.id) }}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="underline underline-offset-2 hover:text-primary"
+                                            >
+                                                {question.label}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                )
+            })}
         </div>
     )
 }
