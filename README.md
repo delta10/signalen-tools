@@ -236,12 +236,14 @@ should include corresponding tests.
 Create a separate feature or bugfix branch when developing
 new functionality.
 
-## Scope and limitations
-The application does not directly apply configuration
-changes to a live Signalen environment. Configurations
-are managed locally and can be exported for further use.
+## Considerations and Future Development
 
-The visual query builder and routing simulation support
-the expression structures implemented within the application.
+- **Local storage:** The application uses an offline-first approach with LocalStorage. Data is not centrally stored or synchronized.
+- **Additional questions:** Currently, only `radio_input` and `checkbox_input` question types are supported.
+- **Expression parsing:** When extending the supported expression syntax, consider the dependencies between the Query Builder, parser, mapper, validation, and simulation.
+- **Question dependencies:** Changes to question dependencies may affect existing routing expressions.
+- **Future development:** Potential extensions include centralized storage, support for additional question types, and broader expression syntax support.
+
+Known issues, feature requests, and further improvements can be tracked through GitHub Issues.
 
 Developed by Delta10.
