@@ -1,5 +1,5 @@
 import type {Category, Question} from "@/types/domain/reference-data"
-import type { RoutingSimulationData } from "@/types/routing-simulations"
+import type {RoutingSimulationData, SimulationConditionCheck} from "@/types/routing-simulations"
 
 type EvaluationData = {
     simulation: RoutingSimulationData
@@ -80,7 +80,7 @@ function evaluateCondition(condition: string, { simulation, categories, question
 }
 
 /* Evaluate expression code recursively, respecting AND/OR precedence */
-export function evaluateRoutingExpression(code: string, data: EvaluationData): boolean {
+export function evaluateRoutingExpression(code: string, data: EvaluationData, checks?: SimulationConditionCheck[]): boolean {
     const tokens = tokenize(code)
     let position = 0
 
@@ -105,7 +105,19 @@ export function evaluateRoutingExpression(code: string, data: EvaluationData): b
             throw new Error("Unexpected operator")
         }
 
-        return evaluateCondition(token, data)
+        const matches = evaluateCondition(token, data)
+
+        checks?.push({
+            type: token.startsWith("location")
+                ? "area"
+                : /^sub\s*==/.test(token)
+                    ? "category"
+                    : "question",
+            condition: token,
+            matches,
+        })
+
+        return matches
     }
 
     function parseAnd(): boolean {

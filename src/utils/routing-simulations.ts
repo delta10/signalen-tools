@@ -1,6 +1,6 @@
 import type {Category, Question} from "@/types/domain/reference-data"
 import type { Expression } from "@/types/domain/routing"
-import type {RoutingSimulationData, SimulationResult,} from "@/types/routing-simulations"
+import type {RoutingSimulationData, SimulationConditionCheck, SimulationResult,} from "@/types/routing-simulations"
 import { evaluateRoutingExpression } from "@/utils/evaluate-routing-expression"
 
 /* Simulate routing for all active expressions */
@@ -18,6 +18,7 @@ export function simulateRouting(
         )
         .map((expression) => {
             let matches = false
+            const checks: SimulationConditionCheck[] = []
 
             try {
                 matches = evaluateRoutingExpression(
@@ -26,9 +27,12 @@ export function simulateRouting(
                         simulation: simulationData,
                         categories,
                         questions,
-                    }
+                    },
+                    checks
                 )
             } catch (error) {
+                checks.length = 0
+
                 console.error(
                     `Cannot evaluate expression: ${expression.name}`,
                     error
@@ -39,6 +43,7 @@ export function simulateRouting(
                 expression,
                 order: expression.routing!.order,
                 matches,
+                checks,
             }
         })
 }

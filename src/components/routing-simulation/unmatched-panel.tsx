@@ -2,9 +2,16 @@ import { useState } from "react"
 import { HiChevronDown, HiChevronUp, HiXCircle } from "react-icons/hi2"
 import { Button } from "@/components/ui/button"
 import type { SimulationResult } from "@/types/routing-simulations"
+import {HiCheckCircle} from "react-icons/hi";
 
 type UnmatchedPanelProps = {
     results: SimulationResult[]
+}
+
+const conditionLabels = {
+    category: "Categorie",
+    area: "Gebied",
+    question: "Aanvullende vraag",
 }
 
 export function UnmatchedPanel({ results }: UnmatchedPanelProps) {
@@ -56,8 +63,31 @@ export function UnmatchedPanel({ results }: UnmatchedPanelProps) {
                                 </span>
                             </div>
 
-                            <div className="mt-2 text-xs text-muted-foreground">
-                                Komt niet overeen met deze melding
+                            <div className="mt-2 space-y-1">
+                                {(["category", "area", "question"] as const).map(type => {
+                                    const checks = result.checks?.filter(
+                                        check => check.type === type
+                                    ) ?? []
+
+                                    const matches = checks.length === 0 || checks.some(check => check.matches)
+
+                                    return (
+                                        <div
+                                            key={type}
+                                            className="flex items-center justify-between gap-3"
+                                        >
+                                            <span className="text-xs">
+                                                {conditionLabels[type]}
+                                            </span>
+
+                                            {matches ? (
+                                                <HiCheckCircle className="size-4 text-green-600" />
+                                            ) : (
+                                                <HiXCircle className="size-4 text-red-500" />
+                                            )}
+                                        </div>
+                                    )
+                                })}
                             </div>
                         </div>
                     ))}

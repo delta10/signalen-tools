@@ -16,8 +16,15 @@ export type SimulationFormProps = {
     ) => void
 }
 
+export type SimulationConditionCheck = {
+    type: "category" | "area" | "question"
+    condition: string
+    matches: boolean
+}
+
 export type SimulationResult = {
     expression: Expression
     order: number
     matches: boolean
+    checks?: SimulationConditionCheck[]
 }
