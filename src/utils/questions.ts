@@ -232,3 +232,13 @@ export function getQuestionAnswerValue(questions: Question[], questionKey: strin
         answer => answer.label === answerLabel
     )?.value ?? answerLabel
 }
+
+export function getQuestionsForCategoryId(questions: Question[], categoryId: string): Question[] {
+    return questions
+        .filter(isSupportedQuestion)
+        .filter(question =>
+            question.categoryIds.some(
+                id => String(id) === categoryId
+            )
+        )
+}

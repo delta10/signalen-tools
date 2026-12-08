@@ -6,6 +6,8 @@ import { HiOutlineTag } from "react-icons/hi"
 import { HiOutlineMapPin } from "react-icons/hi2"
 import { MdOutlineQuestionAnswer } from "react-icons/md"
 import { useQuestions } from "@/hooks/questions/use-questions"
+import {getCategories} from "@/services/categories.tsx";
+import {useQuery} from "@tanstack/react-query";
 
 type ReportNodeData = {
     title: string
@@ -17,6 +19,11 @@ type ReportNodeData = {
 export function ReportNode({ data }: NodeProps) {
     const nodeData = data as ReportNodeData
     const { data: questions = [] } = useQuestions()
+    const { data: categories = [] } = useQuery({queryKey: ["categories"], queryFn: getCategories,})
+
+    const categoryName = categories.find(
+        category => String(category.id) === nodeData.category
+    )?.name
 
     const answeredQuestions = Object.entries(nodeData.answers)
 
@@ -30,7 +37,7 @@ export function ReportNode({ data }: NodeProps) {
                     <FlowCardField
                         icon={<HiOutlineTag className="size-4" />}
                         label="Categorie"
-                        value={nodeData.category}
+                        value={categoryName ?? nodeData.category}
                     />
 
                     <FlowCardField

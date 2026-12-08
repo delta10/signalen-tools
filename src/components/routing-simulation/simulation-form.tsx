@@ -11,7 +11,7 @@ import {getSelectedRoutingExpression, simulateRouting} from "@/utils/routing-sim
 import type {SimulationFormProps} from "@/types/routing-simulations.ts";
 import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
 import {SearchableSelect} from "@/components/ui/searchable-select.tsx";
-import { getQuestionsForCategories } from "@/utils/questions"
+import {getQuestionsForCategoryId} from "@/utils/questions"
 import {SimulationQuestionFields} from "@/components/routing-simulation/simulation-question-fields.tsx";
 import {filterAvailableAnswers} from "@/utils/question-dependencies.ts";
 
@@ -80,7 +80,7 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                                 </label>
                                 <SearchableSelect
                                     options={categories.map((category) => ({
-                                        value: category.slug,
+                                        value: String(category.id),
                                         label: category.name,
                                         searchTerms: category.slug,
                                     }))}
@@ -120,11 +120,10 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                     </form.Field>
                     <form.Subscribe selector={(state) => state.values.category}>
                         {(selectedCategory) => {
-                            const relevantQuestions = getQuestionsForCategories(
+                            const relevantQuestions = getQuestionsForCategoryId(
                                 questions,
-                                categories,
-                                [selectedCategory]
-                            ).filter((question) => question.answers.length > 0)
+                                selectedCategory
+                            ).filter(question => question.answers.length > 0)
 
                             return (
                                 <form.Field name="answers">
@@ -145,10 +144,9 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                         <Button type="button" size="lg" className="flex-1" onClick={() => {
                             const formValues = form.state.values
 
-                            const relevantQuestions = getQuestionsForCategories(
+                            const relevantQuestions = getQuestionsForCategoryId(
                                 questions,
-                                categories,
-                                [formValues.category]
+                                formValues.category
                             ).filter(question => question.answers.length > 0)
 
                             const value = {

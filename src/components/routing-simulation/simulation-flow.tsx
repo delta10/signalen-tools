@@ -40,7 +40,7 @@ export function RoutingSimulationFlow({results, report, selectedRoutingExpressio
     }
 
     const expressionNodes = matchedResults.map((result, index) => ({
-        id: `expression-${result.expression.name}-${result.order}`,
+        id: `expression-${result.expression.id}`,
         type: "expression",
         position: {
             x: 340,
@@ -49,9 +49,8 @@ export function RoutingSimulationFlow({results, report, selectedRoutingExpressio
         data: {
             ...result,
             isSelected:
-                result.expression.name ===
-                selectedRoutingExpression?.expression.name &&
-                result.order === selectedRoutingExpression?.order,
+                result.expression.id ===
+                selectedRoutingExpression?.expression.id,
         },
     }))
 
