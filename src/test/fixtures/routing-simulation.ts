@@ -11,7 +11,7 @@ export const categoriesFixture = [
 ] as Category[]
 
 export const simulationFixture: RoutingSimulationData = {
-    category: "bank",
+    category: "1",
     area: "WK199101",
     answers: {},
 }

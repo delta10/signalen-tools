@@ -11,7 +11,7 @@ function createSimulation(
     overrides: Partial<RoutingSimulationData> = {},
 ): RoutingSimulationData {
     return {
-        category: "bank",
+        category: "1",
         area: "WK199101",
         answers: {},
         ...overrides,
@@ -33,7 +33,7 @@ describe("evaluateRoutingExpression", () => {
 
     it("matches a category with the correct additional question and answer", () => {
         const simulation = createSimulation({
-            category: "straatverlichting",
+            category: "2",
             area: "WK194804",
             answers: {
                 Testvragen_checkbox_2: "1",
@@ -51,7 +51,7 @@ describe("evaluateRoutingExpression", () => {
 
     it("does not match when the additional question has an incorrect answer", () => {
         const simulation = createSimulation({
-            category: "straatverlichting",
+            category: "2",
             answers: {
                 Testvragen_checkbox_2: "2",
             },
