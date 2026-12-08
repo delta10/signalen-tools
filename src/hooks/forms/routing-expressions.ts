@@ -77,7 +77,12 @@ export function useRoutingExpressionForm({initialValues, expression}: UseRouting
                 const action = saveActionRef.current
                 saveActionRef.current = "save"
                 if (action === "save-and-test") {
-                    await navigate({ to: "/routing-expressions/simulate" })
+                    await navigate({
+                        to: "/routing-expressions/simulate",
+                        search: {
+                            expressionId: savedExpression.id,
+                        },
+                    })
                 } else if (action === "save-and-new") {
                     form.reset()
                 } else if (action === "save-and-duplicate") {

@@ -2,11 +2,15 @@ import {SimulationForm} from "@/components/routing-simulation/simulation-form.ts
 import {useState} from "react";
 import {RoutingSimulationFlow} from "@/components/routing-simulation/simulation-flow.tsx";
 import type {RoutingSimulationFormData, SimulationResult} from "@/types/routing-simulations.ts";
+import {useSearch} from "@tanstack/react-router";
 
 export function RoutingExpressionsSimulationPage() {
     const [simulationData, setSimulationData] = useState<RoutingSimulationFormData | null>(null)
     const [simulationResults, setSimulationResults] = useState<SimulationResult[]>([])
     const [selectedRoutingExpression, setSelectedRoutingExpression] = useState<SimulationResult | null>(null)
+    const { expressionId } = useSearch({
+        from: "/routing-expressions/simulate",
+    })
 
     return (
         <div className="grid min-h-full grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
@@ -21,6 +25,7 @@ export function RoutingExpressionsSimulationPage() {
             </section>
             <section className="order-1 min-w-0 lg:order-2 lg:col-span-1">
                 <SimulationForm
+                    key={expressionId ?? "default"}
                     onSimulationComplete={(data, results, selected) => {
                         setSimulationData(data)
                         setSimulationResults(results)

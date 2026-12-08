@@ -4,20 +4,29 @@ import {Button} from "@/components/ui/button.tsx";
 import {useQuery} from "@tanstack/react-query";
 import {getCategories} from "@/services/categories.tsx";
 import {Skeleton} from "@/components/ui/skeleton.tsx";
-import {Link, useNavigate} from "@tanstack/react-router";
+import {Link, useNavigate, useSearch} from "@tanstack/react-router";
 import {getAreas} from "@/services/areas.tsx";
 import { useQuestions } from "@/hooks/questions/use-questions"
 import {getSelectedRoutingExpression, simulateRouting} from "@/utils/routing-simulations.ts";
-import type {SimulationFormProps} from "@/types/routing-simulations.ts";
+import type {RoutingSimulationFormData, SimulationFormProps} from "@/types/routing-simulations.ts";
 import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
 import {SearchableSelect} from "@/components/ui/searchable-select.tsx";
 import { getQuestionsForCategories } from "@/utils/questions"
 import {SimulationQuestionFields} from "@/components/routing-simulation/simulation-question-fields.tsx";
 import {filterAvailableAnswers} from "@/utils/question-dependencies.ts";
+import {useEffect, useRef, useState} from "react";
+import {createSimulationPrefill} from "@/utils/create-simulation-prefill.ts";
 
 export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
-    const form = useRoutingSimulationForm()
+    const [initialValues, setInitialValues] = useState<RoutingSimulationFormData>()
+    const form = useRoutingSimulationForm(initialValues)
+    const initializedRef = useRef(false)
+    const [isInitialized, setIsInitialized] = useState(false)
+    const [prefillFailed, setPrefillFailed] = useState(false)
     const navigate = useNavigate()
+    const { expressionId } = useSearch({
+        from: "/routing-expressions/simulate",
+    })
 
     const { data: categories = [], isLoading: isCategoriesLoading, error: categoriesError,} = useQuery(
         {
@@ -35,8 +44,41 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
 
     const { data: expressions = [], isLoading: isExpressionsLoading, error: expressionsError,} = useExpressions()
 
+    const sourceExpression = expressions.find(
+        expression => expression.id === expressionId
+    )
+
     const isLoading = isCategoriesLoading || isAreasLoading || isQuestionsLoading || isExpressionsLoading
     const hasError = categoriesError || areasError || questionsError || expressionsError
+
+    useEffect(() => {
+        if (isLoading || hasError || initializedRef.current) {
+            return
+        }
+
+        initializedRef.current = true
+
+        if (sourceExpression) {
+            const initialValues = createSimulationPrefill(sourceExpression.code, categories, areas, questions)
+
+            if (initialValues) {
+                setInitialValues(initialValues)
+                form.reset(initialValues)
+            } else {
+                setPrefillFailed(true)
+            }
+        }
+
+        setIsInitialized(true)
+    }, [
+        isLoading,
+        hasError,
+        sourceExpression,
+        categories,
+        areas,
+        questions,
+        form,
+    ])
 
     if(isLoading) {
         return(
@@ -60,10 +102,28 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
         )
     }
 
+    if (!isInitialized) {
+        return <Skeleton className="h-12" />
+    }
+
     return(
         <>
             <div className="flex h-full flex-col">
                 <h1>Melding maken</h1>
+                {sourceExpression && (
+                    <p className="text-sm text-muted-foreground">
+                        Testen van routeringsregel:{" "}
+                        <span className="font-medium text-foreground">
+                            {sourceExpression.name}
+                        </span>
+                    </p>
+                )}
+                {prefillFailed && (
+                    <p className="text-sm text-amber-600">
+                        De voorwaarden konden niet automatisch worden
+                        ingevuld. Stel de melding handmatig samen.
+                    </p>
+                )}
 
                 <Separator className={"my-4"}/>
 

@@ -1,16 +1,16 @@
-import type {RoutingSimulationFormData} from "@/types/routing-simulations.ts";
-import {useForm} from "@tanstack/react-form";
+import type { RoutingSimulationFormData } from "@/types/routing-simulations"
+import { useForm } from "@tanstack/react-form"
 
 const defaultValues: RoutingSimulationFormData = {
     category: "",
     area: "",
-    answers: {}
+    answers: {},
 }
 
-export function useRoutingSimulationForm() {
+export function useRoutingSimulationForm(initialValues?: RoutingSimulationFormData) {
     return useForm({
-        defaultValues,
-        onSubmit: async ({value}) => {
+        defaultValues: initialValues ?? defaultValues,
+        onSubmit: async ({ value }) => {
             console.log(value)
         },
     })
