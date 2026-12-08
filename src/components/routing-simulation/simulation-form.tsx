@@ -11,7 +11,7 @@ import {getSelectedRoutingExpression, simulateRouting} from "@/utils/routing-sim
 import type {RoutingSimulationFormData, SimulationFormProps} from "@/types/routing-simulations.ts";
 import {useExpressions} from "@/hooks/import-export/use-expressions.ts";
 import {SearchableSelect} from "@/components/ui/searchable-select.tsx";
-import { getQuestionsForCategories } from "@/utils/questions"
+import {getQuestionsForCategoryId} from "@/utils/questions"
 import {SimulationQuestionFields} from "@/components/routing-simulation/simulation-question-fields.tsx";
 import {filterAvailableAnswers} from "@/utils/question-dependencies.ts";
 import {useEffect, useRef, useState} from "react";
@@ -108,8 +108,8 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
 
     return(
         <>
-            <div className="flex h-full flex-col">
-                <h1>Melding maken</h1>
+            <div className="flex flex-col">
+                <h1 className="text-xl">Melding maken</h1>
                 {sourceExpression && (
                     <p className="text-sm text-muted-foreground">
                         Testen van routeringsregel:{" "}
@@ -125,7 +125,7 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                     </p>
                 )}
 
-                <Separator className={"my-4"}/>
+                <Separator className={"my-2"}/>
 
                 <form className={"flex flex-col flex-1 gap-4"}
                       onSubmit={(e) => {
@@ -140,7 +140,7 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                                 </label>
                                 <SearchableSelect
                                     options={categories.map((category) => ({
-                                        value: category.slug,
+                                        value: String(category.id),
                                         label: category.name,
                                         searchTerms: category.slug,
                                     }))}
@@ -180,11 +180,10 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                     </form.Field>
                     <form.Subscribe selector={(state) => state.values.category}>
                         {(selectedCategory) => {
-                            const relevantQuestions = getQuestionsForCategories(
+                            const relevantQuestions = getQuestionsForCategoryId(
                                 questions,
-                                categories,
-                                [selectedCategory]
-                            ).filter((question) => question.answers.length > 0)
+                                selectedCategory
+                            ).filter(question => question.answers.length > 0)
 
                             return (
                                 <form.Field name="answers">
@@ -201,16 +200,13 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                         }}
                     </form.Subscribe>
 
-                    <Separator className={"my-4"}/>
-
                     <div className="mt-auto flex items-center justify-center gap-4">
                         <Button type="button" size="lg" className="flex-1" onClick={() => {
                             const formValues = form.state.values
 
-                            const relevantQuestions = getQuestionsForCategories(
+                            const relevantQuestions = getQuestionsForCategoryId(
                                 questions,
-                                categories,
-                                [formValues.category]
+                                formValues.category
                             ).filter(question => question.answers.length > 0)
 
                             const value = {
@@ -239,6 +235,8 @@ export function SimulationForm({onSimulationComplete, }: SimulationFormProps) {
                         }}
                         >Annuleren</Button>
                     </div>
+
+                    <Separator className={"my-2"} />
                 </form>
             </div>
         </>

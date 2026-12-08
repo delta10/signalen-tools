@@ -55,7 +55,7 @@ function evaluateCondition(condition: string, { simulation, categories, question
 
     if (field === "sub") {
         const category = categories.find(
-            (item) => item.slug === simulation.category
+            (item) => String(item.id) === simulation.category
         )
 
         return category?.name === value

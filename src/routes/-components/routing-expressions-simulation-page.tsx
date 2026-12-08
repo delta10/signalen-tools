@@ -3,6 +3,7 @@ import {useState} from "react";
 import {RoutingSimulationFlow} from "@/components/routing-simulation/simulation-flow.tsx";
 import type {RoutingSimulationFormData, SimulationResult} from "@/types/routing-simulations.ts";
 import {useSearch} from "@tanstack/react-router";
+import {SimulationSummary} from "@/components/routing-simulation/simulation-summary.tsx";
 
 export function RoutingExpressionsSimulationPage() {
     const [simulationData, setSimulationData] = useState<RoutingSimulationFormData | null>(null)
@@ -32,6 +33,12 @@ export function RoutingExpressionsSimulationPage() {
                         setSelectedRoutingExpression(selected)
                     }}
                 />
+                {simulationData && (
+                    <SimulationSummary
+                        results={simulationResults}
+                        selectedRoutingExpression={selectedRoutingExpression}
+                    />
+                )}
             </section>
         </div>
     )
