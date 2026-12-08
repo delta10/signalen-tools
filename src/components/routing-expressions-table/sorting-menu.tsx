@@ -17,7 +17,7 @@ export function SortingMenu({ table }: SortingMenuProps) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" aria-label="Sorteren">
                     <IconArrowsSort />
                 </Button>
             </DropdownMenuTrigger>

@@ -11,7 +11,15 @@ export function getColumns(globalFilter: string): ColumnDef<typeof features, Rou
         {
             accessorKey: "order",
             header: "Order",
-            sortFn: "basic",
+            sortFn: (rowA, rowB) => {
+                const orderA = rowA.original.order
+                const orderB = rowB.original.order
+
+                if (orderA === "") return orderB === "" ? 0 : -1
+                if (orderB === "") return 1
+
+                return Number(orderA) - Number(orderB)
+            },
         },
         {
             accessorKey: "name",

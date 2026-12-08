@@ -12,7 +12,7 @@ export function ColumnVisibilityMenu({table, onReset}: ColumnVisibilityMenuProps
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" aria-label="Kolommen kiezen">
                     <IconColumns3 />
                 </Button>
             </DropdownMenuTrigger>

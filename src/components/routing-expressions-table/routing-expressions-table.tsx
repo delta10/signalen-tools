@@ -98,7 +98,7 @@ export function RoutingExpressionsTable({table, onEdit, onDelete}: RoutingExpres
                         Rijen per pagina
                     </span>
                     <Select value={String(pageSize)} onValueChange={(value) => table.setPageSize(Number(value))}>
-                        <SelectTrigger className="w-20">
+                        <SelectTrigger className="w-20" aria-label="Rijen per pagina">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -117,11 +117,23 @@ export function RoutingExpressionsTable({table, onEdit, onDelete}: RoutingExpres
                             : `${firstRow}-${lastRow} van ${rowCount}`}
                     </span>
                     <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" onClick={() => table.firstPage()} disabled={!table.getCanPreviousPage()}>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Eerste pagina"
+                            onClick={() => table.firstPage()}
+                            disabled={!table.getCanPreviousPage()}
+                        >
                             <IconChevronsLeft />
                         </Button>
 
-                        <Button variant="outline" size="icon" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Vorige pagina"
+                            onClick={() => table.previousPage()}
+                            disabled={!table.getCanPreviousPage()}
+                        >
                             <IconChevronLeft />
                         </Button>
 
@@ -129,11 +141,23 @@ export function RoutingExpressionsTable({table, onEdit, onDelete}: RoutingExpres
                             {pageIndex + 1} / {pageCount}
                         </span>
 
-                        <Button variant="outline" size="icon" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Volgende pagina"
+                            onClick={() => table.nextPage()}
+                            disabled={!table.getCanNextPage()}
+                        >
                             <IconChevronRight />
                         </Button>
 
-                        <Button variant="outline" size="icon" onClick={() => table.lastPage()} disabled={!table.getCanNextPage()}>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Laatste pagina"
+                            onClick={() => table.lastPage()}
+                            disabled={!table.getCanNextPage()}
+                        >
                             <IconChevronsRight />
                         </Button>
                     </div>

@@ -30,17 +30,44 @@ export function RoutingExpressionsPage() {
     const [sorting, setSorting] = useState<SortingState>([{ id: "order", desc: false }])
     const navigate = useNavigate()
     const [globalFilter, setGlobalFilter] = useState("")
-    const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() => {
-        const stored = localStorage.getItem("routing-expressions-column-visibility")
-        return stored ? JSON.parse(stored) : {}
-    })
+    const [columnVisibility, setColumnVisibility] =
+        useState<ColumnVisibilityState>(() => {
+            try {
+                const stored = localStorage.getItem(
+                    "routing-expressions-column-visibility"
+                )
 
-    /* Save selected filters in localstorage */
+                if (!stored) return {}
+
+                const parsed = JSON.parse(stored)
+
+                if (
+                    !parsed ||
+                    typeof parsed !== "object" ||
+                    Array.isArray(parsed) ||
+                    !Object.values(parsed).every(
+                        value => typeof value === "boolean"
+                    )
+                ) {
+                    return {}
+                }
+
+                return parsed
+            } catch {
+                return {}
+            }
+        })
+
+    /* Persist column visibility preferences */
     useEffect(() => {
-        localStorage.setItem(
-            "routing-expressions-column-visibility",
-            JSON.stringify(columnVisibility)
-        )
+        try {
+            localStorage.setItem(
+                "routing-expressions-column-visibility",
+                JSON.stringify(columnVisibility)
+            )
+        } catch {
+            // Preferences remain available in memory.
+        }
     }, [columnVisibility])
     const { isReady } = getReferenceDataStatus()
 
