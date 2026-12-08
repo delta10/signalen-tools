@@ -87,8 +87,8 @@ describe("validateRoutingQuery", () => {
                     ...categoryRuleFixture,
                     value: {
                         categories: [
-                            { category: "1", question: "", answer: "" },
-                            { category: "2", question: "", answer: "" },
+                            { category: "1", questions: [] },
+                            { category: "2", questions: [] },
                         ],
                     },
                 },
@@ -105,8 +105,12 @@ describe("validateRoutingQuery", () => {
                         categories: [
                             {
                                 category: "1",
-                                question: "Afvalbak_type_melding",
-                                answer: "",
+                                questions: [
+                                    {
+                                        question: "Afvalbak_type_melding",
+                                        answer: "",
+                                    },
+                                ],
                             },
                         ],
                     },
@@ -118,7 +122,7 @@ describe("validateRoutingQuery", () => {
             expect(result).toEqual([
                 {
                     path: [0],
-                    message: "Selecteer een antwoord bij Afvalbak.",
+                    message: "Vul de aanvullende vraag volledig in bij Afvalbak.",
                 },
             ])
         })
@@ -131,8 +135,12 @@ describe("validateRoutingQuery", () => {
                         categories: [
                             {
                                 category: "1",
-                                question: "Afvalbak_type_melding",
-                                answer: "1",
+                                questions: [
+                                    {
+                                        question: "Afvalbak_type_melding",
+                                        answer: "1",
+                                    },
+                                ],
                             },
                         ],
                     },
@@ -148,8 +156,18 @@ describe("validateRoutingQuery", () => {
                     ...categoryRuleFixture,
                     value: {
                         categories: [
-                            { category: "1", question: "Vraag_A", answer: "" },
-                            { category: "2", question: "Vraag_B", answer: "" },
+                            {
+                                category: "1",
+                                questions: [
+                                    { question: "Vraag_A", answer: "" },
+                                ],
+                            },
+                            {
+                                category: "2",
+                                questions: [
+                                    { question: "Vraag_B", answer: "" },
+                                ],
+                            },
                         ],
                     },
                 },
@@ -160,11 +178,11 @@ describe("validateRoutingQuery", () => {
             expect(result).toEqual([
                 {
                     path: [0],
-                    message: "Selecteer een antwoord bij Afvalbak.",
+                    message: "Vul de aanvullende vraag volledig in bij Afvalbak.",
                 },
                 {
                     path: [0],
-                    message: "Selecteer een antwoord bij Bank.",
+                    message: "Vul de aanvullende vraag volledig in bij Bank.",
                 },
             ])
         })

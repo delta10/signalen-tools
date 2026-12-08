@@ -17,6 +17,7 @@ export function mapExpressionsToTableRows(
         areas: getExpressionAreaNames(expression, areas),
         questionAnswers: getExpressionQuestionsAnswers(expression, questions),
         department: expression.routing?.department.name ?? "-",
+        user: expression.routing?.user ?? undefined,
         isActive: expression.isActive,
     }))
 }

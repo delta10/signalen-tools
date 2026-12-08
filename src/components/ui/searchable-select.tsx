@@ -10,6 +10,7 @@ export type SearchableOption = {
     label: string
     searchTerms?: string
     description?: string
+    disabled?: boolean
 }
 
 type SearchableSelectProps = {
@@ -20,9 +21,19 @@ type SearchableSelectProps = {
     searchPlaceholder: string
     disabled?: boolean
     className?: string
+    ariaLabel?: string
 }
 
-export function SearchableSelect({options, value, onChange, placeholder, searchPlaceholder, disabled = false, className}: SearchableSelectProps) {
+export function SearchableSelect({
+                                     options,
+                                     value,
+                                     onChange,
+                                     placeholder,
+                                     searchPlaceholder,
+                                     disabled = false,
+                                     className,
+                                     ariaLabel
+                                 }: SearchableSelectProps) {
     const [open, setOpen] = useState(false)
 
     const selectedOption = options.find(
@@ -37,6 +48,7 @@ export function SearchableSelect({options, value, onChange, placeholder, searchP
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
+                    aria-label={ariaLabel}
                     disabled={disabled}
                     className={cn(
                         "w-full max-w-md min-w-0 justify-between",
@@ -65,6 +77,7 @@ export function SearchableSelect({options, value, onChange, placeholder, searchP
                                         onChange(option.value)
                                         setOpen(false)
                                     }}
+                                    disabled={option.disabled}
                                 >
                                     <IconCheck
                                         size={16}
