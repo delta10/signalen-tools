@@ -1,4 +1,4 @@
-import type { useRoutingExpressionForm } from "@/hooks/forms/routing-expressions.ts";
+import type {RoutingExpressionForm} from "@/hooks/forms/routing-expressions.ts";
 import { useQuery } from "@tanstack/react-query";
 import { getDepartments } from "@/services/departments.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -18,7 +18,7 @@ import {
 import {Input} from "@/components/ui/input.tsx";
 
 type DestinationsFieldProps = {
-    form: ReturnType<typeof useRoutingExpressionForm>
+    form: RoutingExpressionForm
 }
 
 export function DestinationsField({ form }: DestinationsFieldProps) {

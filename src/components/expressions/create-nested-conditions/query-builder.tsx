@@ -2,7 +2,7 @@ import {useQuery} from "@tanstack/react-query"
 import {QueryBuilder, type Field, type RuleGroupType} from "react-querybuilder"
 import {getCategories} from "@/services/categories.tsx"
 import {getAreas} from "@/services/areas.tsx"
-import type {useRoutingExpressionForm} from "@/hooks/forms/routing-expressions.ts"
+import type {RoutingExpressionForm} from "@/hooks/forms/routing-expressions.ts"
 import {getQuestions} from "@/services/questions-answers.tsx";
 import {RoutingValueEditor} from "@/components/expressions/create-nested-conditions/category-value-editor.tsx";
 import {RoutingRuleCard} from "@/components/expressions/create-nested-conditions/routing-rule-card.tsx";
@@ -13,7 +13,7 @@ import {RoutingRemoveRule} from "@/components/expressions/create-nested-conditio
 import {getQueryNodeAtPath, validateRoutingQuery} from "@/utils/validate-routing-query.ts";
 
 type ConditionsBuilderProps = {
-    form: ReturnType<typeof useRoutingExpressionForm>
+    form: RoutingExpressionForm
     validatedNodeIds: ReadonlySet<string> | null
 }
 

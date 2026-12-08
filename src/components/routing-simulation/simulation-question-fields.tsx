@@ -17,7 +17,12 @@ type QuestionRow = {
 }
 
 export function SimulationQuestionFields({questions, answers, onChange,}: SimulationQuestionFieldsProps) {
-    const [rows, setRows] = useState<QuestionRow[]>([])
+    const [rows, setRows] = useState<QuestionRow[]>(() =>
+        Object.keys(answers).map(question => ({
+            id: crypto.randomUUID(),
+            question,
+        }))
+    )
     const availableQuestions = getAvailableQuestions(questions, answers)
 
     const visibleRows = rows.filter(row =>
