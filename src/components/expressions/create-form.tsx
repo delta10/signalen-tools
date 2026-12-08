@@ -20,6 +20,7 @@ import { getCategories } from "@/services/categories"
 import { getQuestions } from "@/services/questions-answers"
 import type { RoutingExpressionFormData } from "@/types/forms/create-expression"
 import type { Expression } from "@/types/domain/routing"
+import {Checkbox} from "@/components/ui/checkbox.tsx";
 
 type CreateFormProps = {
     initialValues?: RoutingExpressionFormData
@@ -29,7 +30,9 @@ type CreateFormProps = {
 export function CreateForm({initialValues, expression}: CreateFormProps) {
     const { form, submitWithAction } = useRoutingExpressionForm({ initialValues, expression })
     const [validatedNodeIds, setValidatedNodeIds] = useState<Set<string> | null>(null)
-    const [isCodeEditorOpen, setIsCodeEditorOpen] = useState(false)
+    const [isCodeEditorOpen, setIsCodeEditorOpen] = useState(
+        initialValues?.inputMode === "manual"
+    )
     const formRef = useRef<HTMLFormElement>(null)
     const requestedActionRef = useRef<SaveAction>("save")
     const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: getCategories })
@@ -67,29 +70,45 @@ export function CreateForm({initialValues, expression}: CreateFormProps) {
 
     function switchMode(mode: "visual" | "manual") {
         const values = form.state.values
+
         if (values.inputMode === mode) return
+
         if (!categories || !questions) {
             toast.error("De benodigde gegevens zijn niet geladen.")
             return
         }
-        if (mode === "visual" && values.manualCode.trim()) {
+
+        if (mode === "visual") {
             try {
-                form.setFieldValue("conditions", parseRoutingExpression(values.manualCode, categories, questions))
+                form.setFieldValue(
+                    "conditions",
+                    values.manualCode.trim()
+                        ? parseRoutingExpression(
+                            values.manualCode,
+                            categories,
+                            questions
+                        )
+                        : { combinator: "and", rules: [] }
+                )
             } catch {
-                toast.error("Deze code kan niet in de voorwaardenbouwer worden weergegeven.")
+                toast.error(
+                    "Deze code kan niet in de voorwaardenbouwer worden weergegeven."
+                )
                 return
             }
-        } else if (mode === "manual") {
+        } else {
             const query = values.conditions as RuleGroupType
-            if (validateRoutingQuery(query, { categories }).length === 0) {
-                try {
-                    form.setFieldValue("manualCode", mapRoutingQueryToCode(query, { categories, questions }))
-                } catch {
-                    toast.error("De voorwaarden konden niet worden omgezet naar code.")
-                    return
-                }
+            const code = generateCode(query)
+
+            if (query.rules.length > 0 && !code) {
+                toast.error("Vul eerst de voorwaarden volledig in.")
+                return
             }
+
+            form.setFieldValue("manualCode", code)
         }
+
+        setValidatedNodeIds(null)
         form.setFieldValue("inputMode", mode)
     }
 
@@ -109,45 +128,45 @@ export function CreateForm({initialValues, expression}: CreateFormProps) {
             >
                 <div className="flex w-full min-w-0 flex-col items-start gap-2">
                     <div className="flex w-full justify-end">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setIsCodeEditorOpen(current => !current)}
-                        >
-                            <IconCode />
-                            {isCodeEditorOpen ? "Code verbergen" : "Code weergeven"}
-                        </Button>
+                        <form.Subscribe selector={(state) => state.values.inputMode}>
+                            {(inputMode) => (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={inputMode === "manual"}
+                                    onClick={() =>
+                                        setIsCodeEditorOpen(current => !current)
+                                    }
+                                >
+                                    <IconCode/>
+                                    {isCodeEditorOpen
+                                        ? "Code verbergen"
+                                        : "Code weergeven"}
+                                </Button>
+                            )}
+                        </form.Subscribe>
                     </div>
                     <GeneralFields form={form} expressionId={expression?.id} />
                     <Separator className="my-4" />
-                    <form.Field name="inputMode">
-                        {(modeField) => (
-                            <div className="flex w-full min-w-0 flex-col gap-4">
-                                <div className="flex gap-2">
-                                    <Button type="button" variant={modeField.state.value === "visual" ? "default" : "outline"} onClick={() => switchMode("visual")}>Voorwaarden opstellen</Button>
-                                    <Button type="button" variant={modeField.state.value === "manual" ? "default" : "outline"} onClick={() => switchMode("manual")}>Code invoeren</Button>
+                    <form.Subscribe selector={(state) => state.values.inputMode}>
+                        {(inputMode) =>
+                            inputMode === "visual" ? (
+                                <RoutingQueryBuilder
+                                    form={form}
+                                    validatedNodeIds={validatedNodeIds}
+                                />
+                            ) : (
+                                <div className="flex w-full flex-col gap-2">
+                                    <h2>Wanneer...</h2>
+                                    <p className="text-sm text-muted-foreground">
+                                        De voorwaarden worden handmatig ingesteld
+                                        in de code-editor.
+                                    </p>
                                 </div>
-                                {modeField.state.value === "visual" ? (
-                                    <RoutingQueryBuilder form={form} validatedNodeIds={validatedNodeIds} />
-                                ) : (
-                                    <form.Field name="manualCode">
-                                        {(field) => {
-                                            const error = field.state.value ? validateManualExpression(field.state.value) : undefined
-                                            return (
-                                                <div className="flex w-full max-w-2xl flex-col gap-2">
-                                                    <Label htmlFor="manualCode">Expression-code</Label>
-                                                    <Textarea id="manualCode" value={field.state.value} onChange={(event) => field.handleChange(event.target.value)} placeholder={'sub == "Afvalbak"'} className="min-h-48 font-mono" aria-invalid={Boolean(error)} />
-                                                    {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-                                                    <p className="text-muted-foreground text-sm">Voer alleen de expression-code in, zonder JSON-object.</p>
-                                                </div>
-                                            )
-                                        }}
-                                    </form.Field>
-                                )}
-                            </div>
-                        )}
-                    </form.Field>
+                            )
+                        }
+                    </form.Subscribe>
                     <Separator className="my-4" />
                     <DestinationsField form={form} />
                     <p className="text-muted-foreground my-4">* Verplicht veld</p>
@@ -201,29 +220,91 @@ export function CreateForm({initialValues, expression}: CreateFormProps) {
                         <h2 className="font-semibold">Expression-code</h2>
 
                         <form.Subscribe
-                            selector={(state) => state.values.conditions}
+                            selector={(state) => ({
+                                conditions: state.values.conditions,
+                                inputMode: state.values.inputMode,
+                            })}
                         >
-                            {(conditions) => {
-                                const code = generateCode(
-                                    conditions as RuleGroupType
-                                )
-
-                                return (
-                                    <>
-                                        <Textarea
-                                            value={code}
-                                            className="min-h-64 font-mono"
-                                            placeholder="Vul de voorwaarden in om code te genereren."
-                                            readOnly
+                            {({ conditions, inputMode }) => (
+                                <>
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id="manual-input"
+                                            checked={inputMode === "manual"}
+                                            onCheckedChange={(checked) =>
+                                                switchMode(
+                                                    checked === true
+                                                        ? "manual"
+                                                        : "visual"
+                                                )
+                                            }
                                         />
 
-                                        <p className="text-sm text-muted-foreground">
-                                            De code wordt automatisch gegenereerd
-                                            op basis van de ingestelde voorwaarden.
-                                        </p>
-                                    </>
-                                )
-                            }}
+                                        <Label
+                                            htmlFor="manual-input"
+                                            className="cursor-pointer"
+                                        >
+                                            Handmatige invoer
+                                        </Label>
+                                    </div>
+
+                                    {inputMode === "manual" ? (
+                                        <form.Field name="manualCode">
+                                            {(field) => {
+                                                const error = field.state.value
+                                                    ? validateManualExpression(
+                                                        field.state.value
+                                                    )
+                                                    : undefined
+
+                                                return (
+                                                    <>
+                                                        <Textarea
+                                                            id="manualCode"
+                                                            value={field.state.value}
+                                                            onChange={(event) =>
+                                                                field.handleChange(
+                                                                    event.target.value
+                                                                )
+                                                            }
+                                                            className="min-h-64 font-mono"
+                                                            placeholder={'sub == "Afvalbak"'}
+                                                            aria-invalid={Boolean(error)}
+                                                        />
+
+                                                        {error && (
+                                                            <p className="text-sm text-destructive">
+                                                                {error}
+                                                            </p>
+                                                        )}
+
+                                                        <p className="text-sm text-muted-foreground">
+                                                            Voer alleen de expression-code
+                                                            in, zonder JSON-object.
+                                                        </p>
+                                                    </>
+                                                )
+                                            }}
+                                        </form.Field>
+                                    ) : (
+                                        <>
+                                            <Textarea
+                                                value={generateCode(
+                                                    conditions as RuleGroupType
+                                                )}
+                                                className="min-h-64 font-mono"
+                                                placeholder="Vul de voorwaarden in om code te genereren."
+                                                readOnly
+                                            />
+
+                                            <p className="text-sm text-muted-foreground">
+                                                De code wordt automatisch gegenereerd
+                                                op basis van de ingestelde voorwaarden.
+                                            </p>
+                                        </>
+                                    )}
+                                </>
+                            )}
                         </form.Subscribe>
                     </div>
                 )}
