@@ -4,7 +4,7 @@ import type { RoutingSimulationFormData } from "@/types/routing-simulations"
 import type {AreaCondition, CategoryRuleValue, QuestionRuleValue,} from "@/types/forms/create-expression"
 import { parseRoutingExpression } from "@/utils/parse-routing-expression"
 import { evaluateRoutingExpression } from "@/utils/evaluate-routing-expression"
-import { getQuestionsForCategories } from "@/utils/questions"
+import {getQuestionsForCategoryId} from "@/utils/questions"
 import { filterAvailableAnswers } from "@/utils/question-dependencies"
 
 const MAX_CANDIDATES = 1000
@@ -123,7 +123,7 @@ export function createSimulationPrefill(
 
                         return [{
                             ...emptySimulation(),
-                            category: category.slug,
+                            category: String(category.id),
                             answers,
                         }]
                     })
@@ -165,14 +165,13 @@ export function createSimulationPrefill(
             const possibleCategories = candidate.category
                 ? [candidate.category]
                 : Object.keys(candidate.answers).length > 0
-                    ? categories.map(category => category.slug)
+                    ? categories.map(category => String(category.id))
                     : [""]
 
             for (const category of possibleCategories) {
-                const relevantQuestions = getQuestionsForCategories(
+                const relevantQuestions = getQuestionsForCategoryId(
                     questions,
-                    categories,
-                    [category]
+                    category
                 )
 
                 const validAnswers = Object.entries(candidate.answers)
